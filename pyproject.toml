@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vietsvg"
+version = "0.1.0"
+description = "Vietnamese-safe finishing toolkit for AI-generated SVGs: tight auto-crop, diacritic risk scan, confirmed text fixes, render proofs."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Chiêu" }]
+keywords = ["svg", "vietnamese", "diacritics", "ai", "image-to-svg", "grok"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Topic :: Multimedia :: Graphics :: Graphics Conversion",
+]
+
+[project.optional-dependencies]
+render = ["cairosvg>=2.7"]
+
+[project.scripts]
+vietsvg = "vietsvg.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Konoha95/vietsvg"
+Issues = "https://github.com/Konoha95/vietsvg/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]

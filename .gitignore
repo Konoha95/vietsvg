@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.venv/
+dist/
+*.egg-info/
+*-finished.svg
+*-finished.png
+*-fixes.suggested.json
+fixes.json
