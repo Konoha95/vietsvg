@@ -21,8 +21,24 @@ Image-to-SVG models often break Vietnamese stacked diacritics (vowel mark + tone
 (caron ǎ, ë). Given the list of text strings below, return ONLY a JSON object
 mapping each definitely-wrong string to its corrected full string.
 Rules: only include strings you are confident are wrong; never guess names;
-if nothing is definitely wrong, return {}.
+if nothing is definitely wrong, return an empty JSON object.
 Strings: {texts}"""
+
+
+def parse_suggestions(content: str, texts: list[str]) -> dict:
+    """Parse a proofreader model's reply into a {wrong: right} mapping.
+
+    Tolerates markdown fences around the JSON object. Keeps only mappings
+    whose key is one of the input strings and whose value is a string.
+    """
+    content = content.strip()
+    if content.startswith("```"):
+        content = content.strip("`")
+        content = content[content.find("{"):]
+    suggestions = json.loads(content)
+    if not isinstance(suggestions, dict):
+        raise RuntimeError(f"Unexpected proofreader output: {content!r}")
+    return {k: v for k, v in suggestions.items() if k in texts and isinstance(v, str)}
 
 
 def suggest_fixes(texts: list[str], api_key: str | None = None,
@@ -38,7 +54,8 @@ def suggest_fixes(texts: list[str], api_key: str | None = None,
         return {}
     payload = {
         "model": model or os.environ.get("XAI_MODEL", DEFAULT_MODEL),
-        "messages": [{"role": "user", "content": PROMPT.format(texts=json.dumps(texts, ensure_ascii=False))}],
+        "messages": [{"role": "user", "content": PROMPT.replace(
+            "{texts}", json.dumps(texts, ensure_ascii=False))}],
         "temperature": 0,
     }
     req = urllib.request.Request(
@@ -49,12 +66,5 @@ def suggest_fixes(texts: list[str], api_key: str | None = None,
     )
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         data = json.loads(resp.read().decode("utf-8"))
-    content = data["choices"][0]["message"]["content"].strip()
-    if content.startswith("```"):
-        content = content.strip("`")
-        content = content[content.find("{"):]
-    suggestions = json.loads(content)
-    if not isinstance(suggestions, dict):
-        raise RuntimeError(f"Unexpected proofreader output: {content!r}")
-    # Keep only mappings whose key is one of the input strings.
-    return {k: v for k, v in suggestions.items() if k in texts and isinstance(v, str)}
+    content = data["choices"][0]["message"]["content"]
+    return parse_suggestions(content, texts)

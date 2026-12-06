@@ -2,12 +2,14 @@
 
 Usage:
     vietsvg check <file.svg>
-    vietsvg finish <file.svg> [--fix fixes.json] [--render] [--grok-proofread]
+    vietsvg finish <file.svg> [--fix fixes.json] [--render]
+                             [--grok-proofread | --gemini-proofread]
 
 `check` prints the diacritic risk report without modifying anything.
 `finish` writes <stem>-finished.svg next to the input: tightly cropped,
-with confirmed fixes applied. --grok-proofread additionally asks Grok
-(BYOK via XAI_API_KEY) for fix suggestions and writes them to
+with confirmed fixes applied. --grok-proofread / --gemini-proofread
+additionally ask Grok (BYOK via XAI_API_KEY) or Gemini (BYOK via
+GEMINI_API_KEY) for fix suggestions and write them to
 <stem>-fixes.suggested.json for human confirmation; suggestions are
 never applied automatically.
 """
@@ -41,6 +43,20 @@ def cmd_check(args) -> int:
     return 0 if report["valid"] else 1
 
 
+def _run_proofread(name: str, suggest_fixes, src: Path, report: dict) -> int:
+    texts = [t["text"] for t in report["texts"]]
+    try:
+        suggestions = suggest_fixes(texts)
+    except Exception as e:  # noqa: BLE001 - surface any proofreader failure plainly
+        print(f"{name} proofread failed: {e}", file=sys.stderr)
+        return 1
+    sug = src.with_name(src.stem + "-fixes.suggested.json")
+    sug.write_text(json.dumps(suggestions, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"{name} suggestions ({len(suggestions)}): {sug}")
+    print("Review them, then re-run with --fix on the confirmed subset.")
+    return 0
+
+
 def cmd_finish(args) -> int:
     src = Path(args.file)
     raw = src.read_text(encoding="utf-8")
@@ -59,16 +75,13 @@ def cmd_finish(args) -> int:
 
     if args.grok_proofread:
         from .grok_proofread import suggest_fixes
-        texts = [t["text"] for t in report["texts"]]
-        try:
-            suggestions = suggest_fixes(texts)
-        except Exception as e:  # noqa: BLE001 - surface any proofreader failure plainly
-            print(f"Grok proofread failed: {e}", file=sys.stderr)
+        if _run_proofread("Grok", suggest_fixes, src, report):
             return 1
-        sug = src.with_name(src.stem + "-fixes.suggested.json")
-        sug.write_text(json.dumps(suggestions, ensure_ascii=False, indent=2), encoding="utf-8")
-        print(f"Grok suggestions ({len(suggestions)}): {sug}")
-        print("Review them, then re-run with --fix on the confirmed subset.")
+
+    if args.gemini_proofread:
+        from .gemini_proofread import suggest_fixes
+        if _run_proofread("Gemini", suggest_fixes, src, report):
+            return 1
 
     if args.render:
         try:
@@ -93,8 +106,11 @@ def main(argv=None) -> int:
     p_finish.add_argument("file")
     p_finish.add_argument("--fix", help="JSON mapping of confirmed {wrong: right} fixes")
     p_finish.add_argument("--render", action="store_true", help="also render a PNG proof")
-    p_finish.add_argument("--grok-proofread", action="store_true",
-                          help="ask Grok (XAI_API_KEY) for fix suggestions to confirm")
+    proofread = p_finish.add_mutually_exclusive_group()
+    proofread.add_argument("--grok-proofread", action="store_true",
+                           help="ask Grok (XAI_API_KEY) for fix suggestions to confirm")
+    proofread.add_argument("--gemini-proofread", action="store_true",
+                           help="ask Gemini (GEMINI_API_KEY) for fix suggestions to confirm")
     p_finish.set_defaults(func=cmd_finish)
     args = parser.parse_args(argv)
     return args.func(args)

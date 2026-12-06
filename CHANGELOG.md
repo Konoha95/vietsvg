@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.0 — 2026-12-06
+
+- Gemini proofreader backend (`--gemini-proofread`, BYOK via
+  `GEMINI_API_KEY`/`GOOGLE_API_KEY`, `GEMINI_MODEL` to override the
+  model) alongside the Grok one; both share the same conservative
+  prompt and parsing, and the two flags are mutually exclusive.
+- Fixed a latent crash in the proofreader prompt assembly: the prompt
+  text contained a literal `{}` that `str.format` would have rejected,
+  so the first real proofread call would have failed. Prompt strings
+  are now substituted by token replacement, covered by round-trip
+  tests for both backends.
+- Test suite grows from 8 to 15 tests (suggestion parsing, Gemini
+  request shape and key handling, Grok round-trip).
+
 ## 0.1.0 — 2026-12-05
 
 First public release, packaged from the finishing tool used daily since
