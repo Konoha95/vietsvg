@@ -1,3 +1,4 @@
-# Netlify serves the static demo in docs/ (no build step).
+# Netlify serves the landing page + demo in site/ (no build step).
+# The demo also lives in docs/ for GitHub Pages; site/demo/ is its Netlify copy.
 [build]
-  publish = "docs"
+  publish = "site"

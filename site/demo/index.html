@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VietSVG — Vietnamese-safe finishing for AI-generated SVGs</title>
+<meta name="description" content="Drop in an AI-generated SVG: VietSVG auto-crops the viewBox and flags broken Vietnamese diacritics, right in your browser. Nothing is uploaded.">
+<style>
+  :root { color-scheme: light dark; --accent:#1e3c78; --red:#c02727; --green:#1d7a3a; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; line-height: 1.55; }
+  header, main, footer { max-width: 880px; margin: 0 auto; padding: 20px; }
+  header { padding-top: 36px; }
+  h1 { margin: 0 0 6px; font-size: 2rem; }
+  .tag { font-size: 1.05rem; opacity: .85; margin: 0 0 8px; }
+  .drop { border: 2px dashed var(--accent); border-radius: 12px; padding: 28px; text-align: center; margin: 18px 0; cursor: pointer; }
+  .drop.over { background: rgba(30,60,120,.12); }
+  textarea { width: 100%; min-height: 130px; font-family: ui-monospace, monospace; font-size: .82rem; padding: 10px; border-radius: 8px; }
+  button { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 10px 18px; font-size: 1rem; cursor: pointer; margin: 6px 6px 6px 0; }
+  button.secondary { background: transparent; color: inherit; border: 1px solid currentColor; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+  .card { border: 1px solid rgba(128,128,128,.4); border-radius: 12px; padding: 14px; }
+  .card h3 { margin-top: 0; }
+  .preview { background: #fff; border-radius: 8px; min-height: 160px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .preview svg { max-width: 100%; max-height: 320px; }
+  .flag-definite { color: var(--red); font-weight: 600; }
+  .flag-stacked { color: #b06a00; font-weight: 600; }
+  .ok { color: var(--green); font-weight: 600; }
+  code { font-family: ui-monospace, monospace; }
+  footer { font-size: .9rem; opacity: .85; padding-bottom: 40px; }
+  .hidden-stage { position: absolute; left: -9999px; top: 0; width: 1024px; height: 1024px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>VietSVG</h1>
+  <p class="tag"><strong>Vietnamese-safe finishing toolkit for AI-generated SVGs.</strong></p>
+  <p>Image-to-SVG models shrink artwork into the middle of a huge canvas and break Vietnamese
+  stacked diacritics — <code>Chiuë</code> where the source said <code>Chiêu</code>. Drop an SVG below:
+  VietSVG tightens the <code>viewBox</code> and flags every risky text node, using the same five
+  diacritic risk tiers as the Python CLI. Everything runs in your browser — no file is uploaded.</p>
+  <p>Install the CLI: <code>pip install vietsvg</code> ·
+  Source: <a href="https://github.com/Konoha95/vietsvg">github.com/Konoha95/vietsvg</a> (MIT)</p>
+</header>
+<main>
+  <div class="drop" id="drop" tabindex="0">
+    <strong>Drop an .svg file here</strong> or click to choose one
+    <input type="file" id="file" accept=".svg,image/svg+xml" hidden>
+  </div>
+  <p><button class="secondary" id="exampleBtn" type="button">Load the broken example</button></p>
+  <label for="src"><strong>…or paste SVG source</strong></label>
+  <textarea id="src" placeholder="&lt;svg …&gt;"></textarea>
+  <p><button id="checkBtn" type="button">Check SVG</button></p>
+
+  <div id="report" hidden>
+    <h2>Report</h2>
+    <p id="vbLine"></p>
+    <div id="texts"></div>
+    <h3>Confirmed fixes (JSON)</h3>
+    <p>VietSVG never guesses text. Add only corrections you have confirmed against the source image:</p>
+    <textarea id="fixes" style="min-height:64px">{"Chiuë": "Chiêu"}</textarea>
+    <p><button id="finishBtn" type="button">Finish &amp; download SVG</button></p>
+    <div class="grid">
+      <div class="card"><h3>Before</h3><div class="preview" id="before"></div></div>
+      <div class="card"><h3>After (tight crop)</h3><div class="preview" id="after"></div></div>
+    </div>
+  </div>
+</main>
+<footer>
+  <p>VietSVG is a non-commercial open-source project (MIT), developed with Grok Build.
+  This site is powered by <a href="https://www.netlify.com">Netlify</a>.</p>
+</footer>
+<div class="hidden-stage" id="stage" aria-hidden="true"></div>
+<script>
+const DEFINITE = new Set([..."ǎǐǒǔǍǏǑǓëË"]);
+const STACKED = new Set([..."ằắẳẵặầấẩẫậềếểễệồốổỗộờớởỡợừứửữựẰẮẲẴẶẦẤẨẪẬỀẾỂỄỆỒỐỔỖỘỜỚỞỠỢỪỨỬỮỰ"]);
+const PAD = 12;
+const EXAMPLE = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<rect width="1024" height="1024" fill="white"/>
+<rect x="312" y="312" width="400" height="120" fill="#1e3c78"/>
+<text x="342" y="390" font-size="48" fill="white" font-family="sans-serif" font-weight="bold">Xin chao Chiuë</text>
+<circle cx="412" cy="560" r="80" fill="#dc2828"/>
+<rect x="540" y="490" width="140" height="140" fill="#28a03c"/>
+<text x="312" y="700" font-size="30" font-family="sans-serif">Hằng năm, phở bò 2026</text>
+</svg>`;
+let current = { raw: "", suggested: null, before: null };
+
+// Everything derived from the dropped SVG is untrusted: escape it
+// before it touches innerHTML, and strip active content before the
+// SVG itself is inserted for preview/measurement.
+function esc(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function sanitize(raw) {
+  const doc = new DOMParser().parseFromString(raw, "image/svg+xml");
+  if (doc.querySelector("parsererror") || !doc.documentElement) return "";
+  doc.querySelectorAll("script").forEach(el => el.remove());
+  doc.querySelectorAll("*").forEach(el => {
+    [...el.attributes].forEach(a => {
+      const n = a.name.toLowerCase(), v = a.value.trim().toLowerCase();
+      if (n.startsWith("on") || ((n === "href" || n.endsWith(":href")) && v.startsWith("javascript:")))
+        el.removeAttribute(a.name);
+    });
+  });
+  return new XMLSerializer().serializeToString(doc.documentElement);
+}
+
+const TONES = new Set(["̀", "́", "̃", "̉", "̣"]);
+function ocrEquivalent(a, b) {
+  // hòa vs hoà: both accepted placements, not an OCR disagreement.
+  const wa = a.split(/\s+/), wb = b.split(/\s+/);
+  if (wa.length !== wb.length) return false;
+  return wa.every((x, i) => {
+    const dx = [...x.normalize("NFD")], dy = [...wb[i].normalize("NFD")];
+    const sk = arr => arr.filter(c => !TONES.has(c)).join("");
+    const tn = arr => arr.filter(c => TONES.has(c)).sort().join("");
+    return sk(dx) === sk(dy) && tn(dx) === tn(dy);
+  });
+}
+
+function scanTexts(doc) {
+  const out = [];
+  doc.querySelectorAll("text").forEach(el => {
+    // Generators may emit NFD (base + combining marks); the tier sets
+    // hold precomposed codepoints, so scan the NFC form.
+    const t = el.textContent.trim().normalize("NFC");
+    if (!t) return;
+    const flags = [];
+    const bad = [...new Set([...t].filter(c => DEFINITE.has(c)))];
+    const risky = [...new Set([...t].filter(c => STACKED.has(c)))];
+    if (bad.length) flags.push(["definite", `definite: ${bad.join("")} never occurs in Vietnamese`]);
+    if (risky.length) flags.push(["stacked", `stacked: ${risky.join("")} — vowel mark + tone, check every word`]);
+    const ocr = (el.getAttribute("data-ocr") || "").trim().normalize("NFC");
+    if (ocr && !ocrEquivalent(ocr, t)) flags.push(["review", `ocr: data-ocr reads "${ocr}"`]);
+    if (/\d/.test(t)) flags.push(["review", "digits: verify numbers against the source image"]);
+    if (!bad.length && !risky.length && [...t].some(c => c.codePointAt(0) > 127))
+      flags.push(["review", "review: has Vietnamese diacritics — proofread by eye"]);
+    out.push({ text: t, flags });
+  });
+  return out;
+}
+
+const WHITE = new Set(["#fff", "#ffffff", "white", "none"]);
+function fmt(v) {
+  const s = v.toFixed(3).replace(/0+$/, "").replace(/\.$/, "");
+  return (s === "" || s === "-0") ? "0" : s;
+}
+
+function suggestViewBox(raw) {
+  const stage = document.getElementById("stage");
+  stage.innerHTML = sanitize(raw);
+  const svg = stage.querySelector("svg");
+  if (!svg) return null;
+  const vb = (svg.getAttribute("viewBox") || "0 0 1024 1024").split(/[\s,]+/).map(Number);
+  const canvas = vb.length === 4 ? vb : [0, 0, 1024, 1024];
+  let box = null;
+  svg.querySelectorAll("rect,circle,ellipse,line,polyline,polygon,path,text,image").forEach(el => {
+    let b; try { b = el.getBBox(); } catch { return; }
+    if (!b || (b.width === 0 && b.height === 0)) return;
+    // getBBox is in local coords; use getCTM to lift to root coords.
+    let x0 = b.x, y0 = b.y, x1 = b.x + b.width, y1 = b.y + b.height;
+    const m = el.getCTM && svg.getCTM ? (() => { const a = el.getCTM(), s = svg.getCTM(); return s ? s.inverse().multiply(a) : a; })() : null;
+    if (m) {
+      const pts = [[x0,y0],[x1,y0],[x0,y1],[x1,y1]].map(([x,y]) => [m.a*x + m.c*y + m.e, m.b*x + m.d*y + m.f]);
+      x0 = Math.min(...pts.map(p=>p[0])); x1 = Math.max(...pts.map(p=>p[0]));
+      y0 = Math.min(...pts.map(p=>p[1])); y1 = Math.max(...pts.map(p=>p[1]));
+    }
+    // Same background rule as the Python cropper: near-full-canvas,
+    // or wide + white-filled; text is never background.
+    const fill = (el.getAttribute("fill") || "").trim().toLowerCase();
+    const isBg = el.tagName.toLowerCase() !== "text" && (
+      ((x1-x0) > 0.92 * canvas[2] && (y1-y0) > 0.92 * canvas[3]) ||
+      ((x1-x0) > 0.95 * canvas[2] && (y1-y0) > 0.5 * canvas[3] && WHITE.has(fill)));
+    if (isBg) return;
+    box = box ? [Math.min(box[0],x0), Math.min(box[1],y0), Math.max(box[2],x1), Math.max(box[3],y1)] : [x0,y0,x1,y1];
+  });
+  stage.innerHTML = "";
+  if (!box) return null;
+  const x0 = Math.max(canvas[0], box[0] - PAD), y0 = Math.max(canvas[1], box[1] - PAD);
+  const x1 = Math.min(canvas[0] + canvas[2], box[2] + PAD), y1 = Math.min(canvas[1] + canvas[3], box[3] + PAD);
+  const w = x1 > x0 ? x1 - x0 : 0.001, h = y1 > y0 ? y1 - y0 : 0.001;
+  return `${fmt(x0)} ${fmt(y0)} ${fmt(w)} ${fmt(h)}`;
+}
+
+function finish(raw, fixes) {
+  // Apply fixes to parsed text nodes, not raw source: escaped text
+  // matches, & or < in a replacement stays valid, attributes and
+  // comments are untouched, and NFC+NFD copies are all corrected.
+  const doc = new DOMParser().parseFromString(raw, "image/svg+xml");
+  if (doc.querySelector("parsererror") || !doc.documentElement) return raw;
+  const nfcFixes = Object.entries(fixes || {})
+    .filter(([k]) => k)
+    .map(([k, v]) => [k.normalize("NFC"), String(v).normalize("NFC")]);
+  const hits = new Set();
+  const walker = doc.createTreeWalker(doc.documentElement, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  for (const node of nodes) {
+    const parent = node.parentElement && node.parentElement.tagName.toLowerCase();
+    if (parent === "style" || parent === "script") continue;
+    let text = node.nodeValue.normalize("NFC"), changed = false;
+    for (const [wrong, right] of nfcFixes) {
+      if (text.includes(wrong)) { text = text.split(wrong).join(right); hits.add(wrong); changed = true; }
+    }
+    if (changed) node.nodeValue = text;
+  }
+  const missing = nfcFixes.filter(([k]) => !hits.has(k)).map(([k]) => k);
+  if (missing.length) alert("Fix not found in file, not applied: " + missing.join(", "));
+  if (current.suggested) doc.documentElement.setAttribute("viewBox", current.suggested);
+  let out = new XMLSerializer().serializeToString(doc.documentElement);
+  const decl = raw.match(/^\s*(<\?xml[^>]*\?>)/);
+  if (decl) out = decl[1] + "\n" + out;
+  return out;
+}
+
+function check() {
+  const raw = document.getElementById("src").value.trim();
+  const report = document.getElementById("report");
+  if (!raw) { alert("Paste or drop an SVG first."); return; }
+  const doc = new DOMParser().parseFromString(raw, "image/svg+xml");
+  if (doc.querySelector("parsererror")) { alert("That is not valid SVG/XML."); return; }
+  current.raw = raw;
+  current.before = doc.documentElement.getAttribute("viewBox");
+  current.suggested = suggestViewBox(raw);
+  document.getElementById("vbLine").innerHTML =
+    `viewBox: <code>${esc(current.before || "(none)")}</code> → suggested <code>${esc(current.suggested || "(no content found)")}</code>`;
+  const texts = scanTexts(doc);
+  document.getElementById("texts").innerHTML = texts.length
+    ? "<ul>" + texts.map(t => `<li><code>${esc(t.text)}</code>` +
+        (t.flags.length ? "<ul>" + t.flags.map(([tier, msg]) => `<li class="flag-${tier}">${esc(msg)}</li>`).join("") + "</ul>"
+                        : ' — <span class="ok">no flags</span>') + "</li>").join("") + "</ul>"
+    : "<p>No &lt;text&gt; nodes found.</p>";
+  document.getElementById("before").innerHTML = sanitize(raw);
+  document.getElementById("after").innerHTML = sanitize(finish(raw, {}));
+  report.hidden = false;
+}
+
+document.getElementById("checkBtn").addEventListener("click", check);
+document.getElementById("exampleBtn").addEventListener("click", () => {
+  document.getElementById("src").value = EXAMPLE; check();
+});
+document.getElementById("finishBtn").addEventListener("click", () => {
+  let fixes = {};
+  try { fixes = JSON.parse(document.getElementById("fixes").value || "{}"); }
+  catch { alert("Fixes must be a JSON object like {\"Chiuë\": \"Chiêu\"}."); return; }
+  const out = finish(current.raw, fixes);
+  document.getElementById("after").innerHTML = sanitize(out);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([out], { type: "image/svg+xml" }));
+  a.download = "finished.svg"; a.click(); URL.revokeObjectURL(a.href);
+});
+const drop = document.getElementById("drop"), fileInput = document.getElementById("file");
+function loadFile(f) { if (!f) return; f.text().then(t => { document.getElementById("src").value = t; check(); }); }
+drop.addEventListener("click", () => fileInput.click());
+fileInput.addEventListener("change", () => loadFile(fileInput.files[0]));
+["dragover","dragleave","drop"].forEach(ev => drop.addEventListener(ev, e => {
+  e.preventDefault(); drop.classList.toggle("over", ev === "dragover");
+  if (ev === "drop") loadFile(e.dataTransfer.files[0]);
+}));
+</script>
+</body>
+</html>

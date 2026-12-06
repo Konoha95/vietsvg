@@ -1,0 +1,1806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VietSVG — AI made the SVG. VietSVG makes the Vietnamese right.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500&family=Manrope:wght@300;400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Deep Navy Grounds */
+      --bg-page: #0a101f;
+      --bg-render: #10192e;
+      --bg-row: #111b31;
+      --bg-link-card: #10192d;
+      --bg-diagram: #0d1527;
+      --bg-demo-inner: #0e172b;
+      --bg-terminal: #060a14;
+      --bg-card-elevated: #142038;
+
+      /* Light Ink */
+      --ink-primary: #f1f5f9;
+      --ink-btn-bg: #f1f5f9;
+      --ink-btn-text: #0a101f;
+      --ink-terminal: #e2e8f0;
+      --ink-muted: #94a3b8;
+      --ink-secondary: #64748b;
+      --ink-table-desc: #94a3b8;
+      --ink-table-group: #64748b;
+      --ink-prompt: #64748b;
+
+      /* Rules */
+      --rule-light: rgba(148, 163, 184, 0.14);
+      --rule-table: rgba(148, 163, 184, 0.16);
+      --rule-card: rgba(148, 163, 184, 0.15);
+      --rule-demo: rgba(148, 163, 184, 0.18);
+
+      /* Red & Green Accents */
+      --accent-red: #ef4444;
+      --accent-red-deep: #991b1b;
+      --accent-green: #22c55e;
+      --accent-green-deep: #15803d;
+      --accent-slash: #ef4444;
+      --accent-dot: #22c55e;
+      --accent-badge-text: #4ade80;
+      --accent-badge-bg: rgba(34, 197, 94, 0.14);
+      --accent-demo-dot: #4ade80;
+      --accent-demo-slash: #ef4444;
+      --accent-demo-tag: #f87171;
+
+      /* Terminal */
+      --term-chip-bg: #131d33;
+      --term-chip-border: rgba(148, 163, 184, 0.25);
+      --term-hint: #64748b;
+
+      /* Fonts */
+      --font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-page);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--ink-primary);
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.9em;
+      color: var(--ink-primary);
+      background-color: rgba(148, 163, 184, 0.12);
+      padding: 2px 5px;
+      border-radius: 3px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1084px;
+      margin: 0 auto;
+    }
+
+    /* Animated underline for nav & footer links */
+    .link-underline {
+      position: relative;
+      display: inline-block;
+    }
+    .link-underline::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      bottom: -2px;
+      width: 100%;
+      height: 1px;
+      background-color: var(--ink-primary);
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .link-underline:hover::after,
+    .link-underline:focus-visible::after {
+      transform: scaleX(1);
+    }
+
+    /* Header */
+    .site-header {
+      padding: 22px 0;
+    }
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .wordmark {
+      font-size: 31px;
+      line-height: 36px;
+      font-weight: 700;
+      letter-spacing: -1.5px;
+      color: var(--ink-primary);
+    }
+    .header-nav {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+    .header-nav a {
+      font-size: 12px;
+      line-height: 16px;
+      font-weight: 400;
+      color: var(--ink-muted);
+      transition: color 150ms ease;
+    }
+    .header-nav a:hover,
+    .header-nav a:focus-visible {
+      color: var(--ink-primary);
+    }
+    .btn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background-color: var(--ink-btn-bg);
+      color: var(--ink-btn-text);
+      border-radius: 24px;
+      font-weight: 700;
+      transition: background-color 150ms ease, transform 150ms ease;
+    }
+    .btn-pill:hover,
+    .btn-pill:focus-visible {
+      background-color: #ffffff;
+    }
+    .btn-pill-secondary {
+      background-color: var(--bg-render);
+      color: var(--ink-primary);
+      border: 1px solid var(--rule-card);
+      font-weight: 400;
+    }
+    .btn-pill-secondary:hover,
+    .btn-pill-secondary:focus-visible {
+      background-color: var(--bg-card-elevated);
+      border-color: rgba(148, 163, 184, 0.35);
+    }
+    .btn-pill .arrow-icon {
+      transition: transform 150ms ease;
+    }
+    .btn-pill:hover .arrow-icon,
+    .btn-pill:focus-visible .arrow-icon {
+      transform: translate(2px, -2px);
+    }
+    .btn-header {
+      font-size: 11px;
+      line-height: 14px;
+      padding: 7px 12px;
+      height: 30px;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 76px 0 118px;
+    }
+    .hero-grid {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 40px;
+    }
+    .hero-copy {
+      width: 530px;
+      max-width: 100%;
+      padding-right: 55px;
+      flex-shrink: 0;
+    }
+    .hero-headline {
+      font-size: 52px;
+      line-height: 52px;
+      font-weight: 400;
+      letter-spacing: -1.3px;
+      color: var(--ink-primary);
+    }
+    .headline-mask {
+      display: block;
+      overflow: hidden;
+      padding-bottom: 4px;
+      margin-bottom: -4px;
+    }
+    .headline-line {
+      display: block;
+      transform: translateY(0);
+    }
+    .hero-pitch {
+      margin-top: 20px;
+      font-size: 16px;
+      line-height: 22px;
+      font-weight: 400;
+      color: var(--ink-muted);
+    }
+    .hero-actions {
+      margin-top: 30px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .btn-hero {
+      font-size: 12px;
+      line-height: 16px;
+      padding: 11px 18px;
+      min-height: 38px;
+      gap: 10px;
+    }
+    .btn-tile-icon {
+      width: 18px;
+      height: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Hero Render Pair */
+    .hero-renders {
+      width: 492px;
+      max-width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      flex-shrink: 0;
+    }
+    .render-card {
+      background-color: var(--bg-render);
+      border: 1px solid var(--rule-card);
+      border-radius: 4px;
+      padding-bottom: 10px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+    }
+    .render-art {
+      width: 100%;
+      height: 224px;
+      display: block;
+    }
+    .render-art svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .render-caption {
+      margin-top: 8px;
+      padding: 0 14px;
+      font-size: 12px;
+      line-height: 16px;
+      font-weight: 400;
+      color: var(--ink-primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .render-caption-meta {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-muted);
+    }
+
+    /* Failure Modes Band */
+    .failure-band {
+      width: 100%;
+      border-top: 1px solid var(--rule-light);
+      padding-top: 24px;
+      margin-top: 0;
+    }
+    .failure-intro {
+      font-size: 12px;
+      line-height: 16px;
+      font-weight: 400;
+      color: var(--ink-muted);
+      margin-bottom: 24px;
+    }
+    .failure-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+    .failure-tile {
+      background-color: var(--bg-render);
+      border: 1px solid var(--rule-card);
+      border-radius: 4px;
+      padding: 28px;
+      min-height: 230px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+    .failure-icon-slot {
+      height: 45px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+    }
+    .failure-square {
+      width: 38px;
+      height: 38px;
+      background-color: var(--bg-terminal);
+      border: 1px solid var(--rule-card);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-red);
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 400;
+    }
+    .failure-text {
+      font-size: 20px;
+      line-height: 26px;
+      font-weight: 400;
+      letter-spacing: -0.5px;
+      color: var(--ink-primary);
+    }
+    .failure-diacritics {
+      display: block;
+      margin-top: 14px;
+      font-family: var(--font-mono);
+      font-size: 15px;
+      line-height: 20px;
+      color: var(--accent-red);
+      letter-spacing: 3px;
+    }
+
+    /* Walkthrough Split */
+    .walkthrough {
+      margin-top: 70px;
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 686px;
+      border-top: 1px solid var(--rule-light);
+      border-bottom: 1px solid var(--rule-light);
+    }
+    .walkthrough-left {
+      background-color: var(--bg-diagram);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 686px;
+      overflow: hidden;
+      border-right: 1px solid var(--rule-light);
+    }
+    .walkthrough-diagram {
+      width: 100%;
+      height: 686px;
+      max-width: 720px;
+      display: block;
+    }
+    .walkthrough-right {
+      background-color: var(--bg-terminal);
+      color: var(--ink-primary);
+      padding: 40px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 686px;
+    }
+    .walkthrough-lead {
+      font-size: 24px;
+      line-height: 30px;
+      font-weight: 400;
+      letter-spacing: -0.5px;
+      color: var(--ink-primary);
+      width: 440px;
+      max-width: 100%;
+      margin-bottom: 34px;
+      text-align: left;
+    }
+    .terminal-box {
+      width: 445px;
+      max-width: 100%;
+      min-height: 310px;
+      background-color: var(--bg-page);
+      border: 1px solid var(--rule-card);
+      border-radius: 6px;
+      padding: 14px 16px;
+      font-family: var(--font-mono);
+      display: flex;
+      flex-direction: column;
+    }
+    .terminal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      line-height: 14px;
+      color: var(--ink-prompt);
+      margin-bottom: 18px;
+    }
+    .terminal-copy-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .copy-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 14px;
+      color: var(--ink-primary);
+      background-color: var(--term-chip-bg);
+      border: 1px solid var(--term-chip-border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+    .copy-chip:hover {
+      background-color: #1c2a48;
+      border-color: rgba(148, 163, 184, 0.45);
+    }
+    .copy-hint {
+      font-size: 10px;
+      line-height: 14px;
+      color: var(--term-hint);
+    }
+    .terminal-body {
+      font-size: 11px;
+      line-height: 20px;
+      color: var(--ink-terminal);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .term-line {
+      display: flex;
+      gap: 8px;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    .term-prompt {
+      color: var(--ink-prompt);
+      user-select: none;
+    }
+    .term-output {
+      color: var(--accent-demo-dot);
+      padding-left: 14px;
+      font-size: 10px;
+      line-height: 16px;
+    }
+    .walkthrough-steps {
+      width: 445px;
+      max-width: 100%;
+      margin-top: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .step-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      font-size: 14px;
+      line-height: 18px;
+    }
+    .step-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background-color: var(--accent-dot);
+      margin-top: 4px;
+      flex-shrink: 0;
+    }
+    .step-title {
+      color: var(--ink-primary);
+      font-weight: 400;
+    }
+    .step-desc {
+      color: var(--ink-muted);
+      font-size: 13px;
+      line-height: 18px;
+      margin-top: 2px;
+    }
+
+    /* Vietnamese text, fixed. + Risk Tiers */
+    .text-section {
+      padding: 140px 0 0;
+    }
+    .section-heading {
+      font-size: 38px;
+      line-height: 42px;
+      font-weight: 400;
+      letter-spacing: -1px;
+      color: var(--ink-primary);
+    }
+    .section-intro {
+      margin-top: 20px;
+      font-size: 13px;
+      line-height: 19px;
+      font-weight: 400;
+      color: var(--ink-muted);
+      max-width: 620px;
+    }
+
+    .risk-table {
+      margin-top: 55px;
+      width: 100%;
+      border: 1px solid var(--rule-table);
+      border-radius: 4px;
+      overflow: hidden;
+      background-color: var(--bg-page);
+    }
+    .risk-group-header {
+      font-size: 12px;
+      line-height: 16px;
+      font-weight: 400;
+      font-family: var(--font-mono);
+      color: var(--ink-table-group);
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--rule-table);
+      background-color: var(--bg-terminal);
+    }
+    .risk-group-header:not(:first-child) {
+      border-top: 1px solid var(--rule-table);
+    }
+    .risk-row {
+      background-color: var(--bg-row);
+      padding: 16px;
+      min-height: 58px;
+      display: grid;
+      grid-template-columns: 75px minmax(180px, 240px) 1fr auto;
+      align-items: center;
+      gap: 13px;
+      border-bottom: 1px solid var(--rule-table);
+    }
+    .risk-row:last-child {
+      border-bottom: none;
+    }
+    .risk-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 14px;
+      color: var(--accent-badge-text);
+    }
+    .risk-title {
+      font-size: 19px;
+      line-height: 24px;
+      font-weight: 400;
+      letter-spacing: -0.5px;
+      color: var(--ink-primary);
+    }
+    .risk-desc {
+      font-size: 12px;
+      line-height: 17px;
+      color: var(--ink-table-desc);
+    }
+    .badge-verified {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      line-height: 14px;
+      font-weight: 400;
+      font-family: var(--font-mono);
+      color: var(--accent-badge-text);
+      background-color: var(--accent-badge-bg);
+      border: 1px solid rgba(34, 197, 94, 0.25);
+      border-radius: 4px;
+      padding: 5px 10px;
+      white-space: nowrap;
+    }
+
+    /* Live Demo Section */
+    .demo-section {
+      padding-top: 85px;
+    }
+    .demo-panel {
+      margin-top: 34px;
+      width: 100%;
+      min-height: 485px;
+      border: 1px solid var(--rule-demo);
+      border-radius: 8px;
+      background: linear-gradient(180deg, var(--bg-demo-inner) 0%, var(--bg-terminal) 100%);
+      padding: 56px 14% 56px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      transition: border-color 180ms ease;
+    }
+    .demo-panel.is-dragover {
+      border-color: var(--accent-green);
+    }
+    .demo-note {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 14px;
+      color: var(--ink-muted);
+      text-align: center;
+      cursor: pointer;
+    }
+    .demo-note:hover {
+      color: var(--ink-primary);
+    }
+    .demo-file-input {
+      display: none;
+    }
+    .demo-card {
+      margin-top: 85px;
+      width: 248px;
+      height: 196px;
+      background-color: var(--bg-card-elevated);
+      border: 1px solid var(--rule-card);
+      border-radius: 4px;
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.45);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+    .demo-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+    }
+    .demo-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      line-height: 14px;
+      color: var(--accent-demo-tag);
+      letter-spacing: 0.4px;
+    }
+    .demo-toggle-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+    .demo-toggle {
+      width: 24px;
+      height: 13px;
+      border-radius: 12px;
+      background-color: var(--bg-terminal);
+      border: 1px solid var(--rule-card);
+      padding: 1px;
+      display: flex;
+      align-items: center;
+      transition: background-color 180ms ease, border-color 180ms ease;
+    }
+    .demo-toggle[aria-pressed="true"] {
+      background-color: var(--accent-green);
+      border-color: var(--accent-green);
+    }
+    .demo-toggle-knob {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background-color: #ffffff;
+      transform: translateX(0);
+      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .demo-toggle[aria-pressed="true"] .demo-toggle-knob {
+      transform: translateX(11px);
+    }
+    .demo-toggle-label {
+      font-family: var(--font-mono);
+      font-size: 8px;
+      line-height: 10px;
+      color: var(--ink-muted);
+    }
+    .demo-card-center {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 92px;
+    }
+    .demo-card-footer {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      line-height: 14px;
+      color: var(--ink-primary);
+    }
+    .demo-status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--accent-demo-slash);
+      transition: background-color 180ms ease;
+    }
+    .demo-card.is-fixed .demo-status-dot {
+      background-color: var(--accent-demo-dot);
+    }
+
+    /* Link Cards */
+    .link-cards {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .link-card {
+      background-color: var(--bg-link-card);
+      border: 1px solid var(--rule-card);
+      border-radius: 4px;
+      padding: 16px 24px 20px;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 200ms ease, background-color 200ms ease;
+    }
+    .link-card:hover,
+    .link-card:focus-visible {
+      border-color: rgba(148, 163, 184, 0.38);
+      background-color: var(--bg-card-elevated);
+    }
+    .link-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .link-card-title {
+      font-size: 16px;
+      line-height: 20px;
+      font-weight: 400;
+      letter-spacing: -0.3px;
+      color: var(--ink-primary);
+    }
+    .link-card-arrow {
+      color: var(--ink-primary);
+      transition: transform 200ms ease;
+    }
+    .link-card:hover .link-card-arrow,
+    .link-card:focus-visible .link-card-arrow {
+      transform: translate(2px, -2px);
+    }
+    .link-card-desc {
+      margin-top: 6px;
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--ink-muted);
+    }
+    .link-card-art {
+      margin-top: 20px;
+      height: 190px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* FAQ */
+    .faq-section {
+      padding: 145px 0 135px;
+    }
+    .faq-inner {
+      max-width: 650px;
+    }
+    .faq-list {
+      margin-top: 36px;
+      border-top: 1px solid var(--rule-light);
+    }
+    .faq-item {
+      border-bottom: 1px solid var(--rule-light);
+    }
+    .faq-trigger {
+      width: 100%;
+      padding: 20px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      text-align: left;
+      font-size: 15px;
+      line-height: 20px;
+      font-weight: 400;
+      color: var(--ink-primary);
+    }
+    .faq-chevron {
+      color: var(--ink-secondary);
+      flex-shrink: 0;
+      transition: transform 200ms ease;
+    }
+    .faq-item.is-open .faq-chevron {
+      transform: rotate(180deg);
+    }
+    .faq-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 250ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .faq-item.is-open .faq-panel {
+      grid-template-rows: 1fr;
+    }
+    .faq-answer-wrap {
+      overflow: hidden;
+    }
+    .faq-answer {
+      padding-bottom: 20px;
+      font-size: 14px;
+      line-height: 21px;
+      color: var(--ink-muted);
+      max-width: 580px;
+    }
+
+    /* Footer */
+    .site-footer {
+      padding-top: 35px;
+      border-top: 1px solid var(--rule-light);
+      overflow: hidden;
+    }
+    .footer-grid {
+      display: grid;
+      grid-template-columns: 2.3fr 1fr 1fr;
+      gap: 60px;
+    }
+    .footer-summary {
+      margin-top: 12px;
+      font-size: 12px;
+      line-height: 17px;
+      color: var(--ink-muted);
+      max-width: 350px;
+    }
+    .footer-col-title {
+      font-size: 12px;
+      line-height: 16px;
+      font-weight: 400;
+      color: var(--ink-primary);
+      margin-bottom: 12px;
+    }
+    .footer-links {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .footer-links a {
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--ink-muted);
+    }
+    .footer-links a:hover {
+      color: var(--ink-primary);
+    }
+    .footer-bottom {
+      margin-top: 40px;
+      margin-bottom: 55px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--ink-muted);
+    }
+    .footer-wordmark-wrap {
+      width: 100%;
+      overflow: hidden;
+      height: 124px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+    .footer-wordmark {
+      font-size: 160px;
+      line-height: 160px;
+      font-weight: 700;
+      letter-spacing: -8px;
+      color: rgba(241, 245, 249, 0.08);
+      user-select: none;
+      will-change: transform;
+    }
+
+    /* Motion initial states (applied only when JS enables .motion-ready) */
+    .motion-ready .headline-line {
+      transform: translateY(105%);
+      transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .motion-ready .headline-line.is-visible {
+      transform: translateY(0);
+    }
+    .motion-ready .hero-fade {
+      opacity: 0;
+      transition: opacity 400ms ease;
+    }
+    .motion-ready .hero-fade.is-visible {
+      opacity: 1;
+    }
+    .motion-ready .render-card {
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 500ms ease, transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .motion-ready .render-card.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .motion-ready .diacritic-draw {
+      stroke-dasharray: 40;
+      stroke-dashoffset: 40;
+      transition: stroke-dashoffset 300ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .motion-ready .render-card.is-accent-drawn .diacritic-draw {
+      stroke-dashoffset: 0;
+    }
+
+    .motion-ready .failure-tile {
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 450ms ease, transform 450ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .motion-ready .failure-tile.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .motion-ready .slash-draw {
+      stroke-dasharray: 60;
+      stroke-dashoffset: 60;
+      transition: stroke-dashoffset 300ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .motion-ready .failure-tile.is-slash-drawn .slash-draw {
+      stroke-dashoffset: 0;
+    }
+
+    .motion-ready .diag-frame {
+      stroke-dasharray: 1760;
+      stroke-dashoffset: 1760;
+      transition: stroke-dashoffset 900ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .motion-ready .walkthrough-diagram.is-visible .diag-frame {
+      stroke-dashoffset: 0;
+    }
+    .motion-ready .diag-rule {
+      stroke-dasharray: 480;
+      stroke-dashoffset: 480;
+      transition: stroke-dashoffset 400ms cubic-bezier(0.22, 1, 0.36, 1) 450ms;
+    }
+    .motion-ready .walkthrough-diagram.is-visible .diag-rule {
+      stroke-dashoffset: 0;
+    }
+    .motion-ready .diag-label {
+      opacity: 0;
+      transition: opacity 280ms ease;
+    }
+    .motion-ready .walkthrough-diagram.is-visible .diag-label-1 { opacity: 1; transition-delay: 820ms; }
+    .motion-ready .walkthrough-diagram.is-visible .diag-label-2 { opacity: 1; transition-delay: 880ms; }
+    .motion-ready .walkthrough-diagram.is-visible .diag-label-3 { opacity: 1; transition-delay: 940ms; }
+
+    .motion-ready .risk-row {
+      opacity: 0;
+      transition: opacity 300ms ease;
+    }
+    .motion-ready .risk-row.is-visible {
+      opacity: 1;
+    }
+
+    .motion-ready .demo-card {
+      transform: scale(1.02);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.25);
+      transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 600ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .motion-ready .demo-card.is-visible {
+      transform: scale(1);
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Responsive: <= 1100px */
+    @media (max-width: 1100px) {
+      .container {
+        padding: 0 40px;
+      }
+      .hero-grid {
+        gap: 40px;
+      }
+      .hero-copy {
+        width: 48%;
+        padding-right: 0;
+      }
+      .hero-headline {
+        font-size: 40px;
+        line-height: 44px;
+      }
+      .hero-pitch {
+        font-size: 14px;
+        line-height: 20px;
+      }
+      .hero-renders {
+        width: 50%;
+      }
+      .walkthrough {
+        min-height: 620px;
+      }
+      .walkthrough-left,
+      .walkthrough-right {
+        min-height: 620px;
+      }
+      .walkthrough-diagram {
+        height: 600px;
+      }
+      .walkthrough-lead {
+        font-size: 20px;
+        line-height: 26px;
+      }
+      .terminal-box,
+      .walkthrough-steps {
+        width: 100%;
+        max-width: 480px;
+      }
+      .footer-wordmark {
+        font-size: 120px;
+        line-height: 120px;
+        letter-spacing: -6px;
+      }
+      .footer-wordmark-wrap {
+        height: 94px;
+      }
+    }
+
+    /* Responsive: <= 760px */
+    @media (max-width: 760px) {
+      .container {
+        padding: 0 20px;
+      }
+      .wordmark {
+        font-size: 26px;
+        line-height: 30px;
+      }
+      .header-nav {
+        display: none;
+      }
+      .hero {
+        padding: 48px 0 70px;
+      }
+      .hero-grid {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 35px;
+      }
+      .hero-copy,
+      .hero-renders {
+        width: 100%;
+      }
+      .hero-headline {
+        font-size: 38px;
+        line-height: 40px;
+      }
+      .failure-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .failure-tile {
+        min-height: 180px;
+      }
+      .walkthrough {
+        grid-template-columns: 1fr;
+        min-height: auto;
+      }
+      .walkthrough-left {
+        min-height: 430px;
+        border-right: none;
+        border-bottom: 1px solid var(--rule-light);
+      }
+      .walkthrough-diagram {
+        height: 430px;
+      }
+      .walkthrough-right {
+        min-height: auto;
+        padding: 40px 20px;
+      }
+      .terminal-body {
+        font-size: 10px;
+        line-height: 18px;
+      }
+      .text-section {
+        padding-top: 90px;
+      }
+      .section-heading {
+        font-size: 30px;
+        line-height: 34px;
+      }
+      .risk-row {
+        grid-template-columns: 58px 1fr;
+        gap: 6px 12px;
+        align-items: start;
+      }
+      .risk-tag {
+        grid-row: 1 / span 2;
+        padding-top: 4px;
+      }
+      .risk-desc {
+        grid-column: 2;
+      }
+      .badge-verified {
+        grid-column: 2;
+        justify-self: start;
+        margin-top: 4px;
+      }
+      .demo-panel {
+        padding: 40px 20px;
+        min-height: 420px;
+      }
+      .demo-card {
+        margin-top: 48px;
+      }
+      .link-cards {
+        grid-template-columns: 1fr;
+      }
+      .faq-section {
+        padding: 90px 0 85px;
+      }
+      .footer-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 32px 24px;
+      }
+      .footer-brand-col {
+        grid-column: 1 / -1;
+      }
+      .footer-bottom {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+      }
+      .footer-wordmark {
+        font-size: 84px;
+        line-height: 84px;
+        letter-spacing: -4px;
+      }
+      .footer-wordmark-wrap {
+        height: 66px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 150ms !important;
+      }
+      .motion-ready .headline-line,
+      .motion-ready .hero-fade,
+      .motion-ready .render-card,
+      .motion-ready .failure-tile,
+      .motion-ready .risk-row,
+      .motion-ready .demo-card,
+      .motion-ready .diag-label {
+        opacity: 1 !important;
+        transform: none !important;
+      }
+      .motion-ready .diacritic-draw,
+      .motion-ready .slash-draw,
+      .motion-ready .diag-frame,
+      .motion-ready .diag-rule {
+        stroke-dashoffset: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#" class="wordmark">VietSVG</a>
+      <nav class="header-nav" aria-label="Primary">
+        <a href="#how-it-works" class="link-underline">How it works</a>
+        <a href="#why" class="link-underline">Why</a>
+        <a href="#demo" class="link-underline">Demo</a>
+        <a href="#faq" class="link-underline">FAQ</a>
+      </nav>
+      <a href="https://github.com/Konoha95/vietsvg" target="_blank" rel="noopener" class="btn-pill btn-header">
+        <span>Star on GitHub</span>
+        <svg class="arrow-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="7" y1="17" x2="17" y2="7"></line>
+          <polyline points="7 7 17 7 17 17"></polyline>
+        </svg>
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <h1 class="hero-headline">
+            <span class="headline-mask"><span class="headline-line" data-line="1">AI made the SVG.</span></span>
+            <span class="headline-mask"><span class="headline-line" data-line="2">VietSVG makes the Vietnamese right.</span></span>
+          </h1>
+          <p class="hero-pitch hero-fade">
+            Vietnamese diacritics break AI-generated logos and diagrams. VietSVG restores them, keeps your artwork intact, and gives you a clean SVG ready to ship.
+          </p>
+          <div class="hero-actions hero-fade">
+            <a href="#how-it-works" class="btn-pill btn-hero">
+              <span class="btn-tile-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 3c-3 0-4 1.2-4 3v2h5v1H7c-2.2 0-4 1.5-4 4s1.8 4 4 4h2v-2.5c0-1.6 1.3-2.5 3-2.5h4c1.6 0 3-1 3-3V6c0-1.8-1.5-3-4-3h-3z"></path>
+                  <path d="M12 21c3 0 4-1.2 4-3v-2h-5v-1h6c2.2 0 4-1.5 4-4s-1.8-4-4-4h-2v2.5c0 1.6-1.3 2.5-3 2.5h-4c-1.6 0-3 1-3 3v3c0 1.8 1.5 3 4 3h3z"></path>
+                </svg>
+              </span>
+              <span>Install with pip</span>
+            </a>
+            <a href="https://github.com/Konoha95/vietsvg" target="_blank" rel="noopener" class="btn-pill btn-pill-secondary btn-hero">
+              <span class="btn-tile-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 19c-4.5 1.4-4.5-2.5-6-3m12 6v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V22"></path>
+                </svg>
+              </span>
+              <span>Star on GitHub</span>
+              <svg class="arrow-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="7" y1="17" x2="17" y2="7"></line>
+                <polyline points="7 7 17 7 17 17"></polyline>
+              </svg>
+            </a>
+          </div>
+        </div>
+
+        <!-- Before / After Render Pair -->
+        <div class="hero-renders">
+          <figure class="render-card" id="card-before">
+            <div class="render-art" role="img" aria-label="Before: mostly-empty 1024 by 1024 canvas with small broken text Xin chao Chiuë lost in the bottom-right corner">
+              <svg viewBox="0 0 238 224" xmlns="http://www.w3.org/2000/svg">
+                <rect width="238" height="224" fill="#1a0d12"></rect>
+                <!-- Mostly-empty 1024x1024 canvas frame & subtle empty grid -->
+                <rect x="14" y="14" width="210" height="196" fill="none" stroke="#ef4444" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="3 3"></rect>
+                <line x1="119" y1="14" x2="119" y2="210" stroke="#ef4444" stroke-opacity="0.12" stroke-width="1"></line>
+                <line x1="14" y1="112" x2="224" y2="112" stroke="#ef4444" stroke-opacity="0.12" stroke-width="1"></line>
+                <text x="22" y="28" fill="#fca5a5" fill-opacity="0.7" font-family="IBM Plex Mono, monospace" font-size="8">1024 × 1024</text>
+                <!-- Small broken text lost in the bottom-right corner -->
+                <text x="214" y="198" text-anchor="end" fill="#f87171" font-family="Manrope, sans-serif" font-weight="700" font-size="11" letter-spacing="-0.1">Xin chao Chiuë</text>
+              </svg>
+            </div>
+            <figcaption class="render-caption">
+              <span>Before</span>
+              <span class="render-caption-meta" style="color: #f87171;">1024² · broken</span>
+            </figcaption>
+          </figure>
+
+          <figure class="render-card" id="card-after">
+            <div class="render-art" role="img" aria-label="After: tight-cropped Xin chào Chiêu with restored Vietnamese diacritics">
+              <svg viewBox="0 0 238 224" xmlns="http://www.w3.org/2000/svg">
+                <rect width="238" height="224" fill="#0b2419"></rect>
+                <rect x="14" y="14" width="210" height="196" fill="none" stroke="#22c55e" stroke-opacity="0.35" stroke-width="1"></rect>
+                <!-- Tight-cropped bold Vietnamese mark -->
+                <text x="119" y="108" text-anchor="middle" fill="#f1f5f9" font-family="Manrope, sans-serif" font-weight="700" font-size="34" letter-spacing="-1.2">Xin chào</text>
+                <text x="119" y="150" text-anchor="middle" fill="#4ade80" font-family="Manrope, sans-serif" font-weight="700" font-style="italic" font-size="38" letter-spacing="-1.2">Chiêu</text>
+                <!-- Signature animated diacritic stroke highlight -->
+                <path class="diacritic-draw" d="M148 76 L156 81" stroke="#4ade80" stroke-width="3" stroke-linecap="round" fill="none"></path>
+                <text x="119" y="198" text-anchor="middle" fill="#86efac" fill-opacity="0.7" font-family="IBM Plex Mono, monospace" font-size="8">viewBox 748 866 276 122</text>
+              </svg>
+            </div>
+            <figcaption class="render-caption">
+              <span>After</span>
+              <span class="render-caption-meta" style="color: #4ade80;">tight-cropped</span>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- Failure Modes Band -->
+    <section class="failure-band" id="why">
+      <div class="container">
+        <p class="failure-intro">
+          Vietnamese text breaks in two predictable ways. VietSVG detects each one before anything is changed.
+        </p>
+        <div class="failure-grid">
+          <article class="failure-tile" id="tile-empty">
+            <div class="failure-icon-slot" aria-hidden="true">
+              <svg width="34" height="34" viewBox="0 0 36 36" fill="none">
+                <line class="slash-draw" x1="28" y1="6" x2="8" y2="30" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round"></line>
+              </svg>
+            </div>
+            <p class="failure-text">Empty canvas. The artwork shrinks into a corner of a 1024×1024 canvas, tiny everywhere you use it.</p>
+          </article>
+
+          <article class="failure-tile">
+            <div class="failure-icon-slot" aria-hidden="true">
+              <div class="failure-square">ề</div>
+            </div>
+            <p class="failure-text">
+              Broken stacked diacritics. Accents overlap, drift, or vanish.
+              <span class="failure-diacritics">ằ ầ ề ồ ờ ừ</span>
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Walkthrough Split -->
+    <section class="walkthrough" id="how-it-works">
+      <div class="walkthrough-left">
+        <svg class="walkthrough-diagram" id="walkthrough-diagram" viewBox="0 0 720 686" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Inspection diagram of Vietnamese letter Ê broken into ACCENT, STEM, and BASE">
+          <!-- 3px frame: 66% wide (475px), 58% tall (398px), 18% in (130px), 14% down (96px) -->
+          <rect class="diag-frame" x="130" y="96" width="475" height="398" fill="none" stroke="#f1f5f9" stroke-width="2.5"></rect>
+          <!-- Large bold italic Ê -->
+          <text x="367" y="346" text-anchor="middle" fill="#f1f5f9" font-family="Manrope, sans-serif" font-weight="700" font-style="italic" font-size="180">Ê</text>
+          <!-- 2.5px horizontal rule -->
+          <line class="diag-rule" x1="130" y1="418" x2="605" y2="418" stroke="#f1f5f9" stroke-width="2.5"></line>
+          <!-- Mono bracketed labels -->
+          <text class="diag-label diag-label-1" x="215" y="462" text-anchor="middle" fill="#4ade80" font-family="IBM Plex Mono, monospace" font-weight="400" font-size="14">[ ACCENT ]</text>
+          <text class="diag-label diag-label-2" x="367" y="462" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Mono, monospace" font-weight="400" font-size="14">[ STEM ]</text>
+          <text class="diag-label diag-label-3" x="520" y="462" text-anchor="middle" fill="#94a3b8" font-family="IBM Plex Mono, monospace" font-weight="400" font-size="14">[ BASE ]</text>
+        </svg>
+      </div>
+
+      <div class="walkthrough-right">
+        <h2 class="walkthrough-lead">
+          Vietnamese diacritics break AI-generated logos and diagrams. VietSVG restores them.
+        </h2>
+
+        <div class="terminal-box" role="region" aria-label="VietSVG CLI commands">
+          <div class="terminal-header">
+            <span>zsh · vietsvg</span>
+            <div class="terminal-copy-wrap">
+              <button type="button" class="copy-chip" id="copy-cmd-btn">
+                <span>⌘</span>
+                <span id="copy-cmd-label">Copy</span>
+              </button>
+              <span class="copy-hint">Press ⌘C to copy</span>
+            </div>
+          </div>
+          <div class="terminal-body" id="terminal-commands">
+            <div class="term-line"><span class="term-prompt">$</span><span>pip install vietsvg</span></div>
+            <div class="term-line"><span class="term-prompt">$</span><span>vietsvg check logo.svg</span></div>
+            <div class="term-output">XML: valid</div>
+            <div class="term-output">viewBox: 0 0 1024 1024 -&gt; suggested 748 866 276 122</div>
+            <div class="term-output">! definite: ë never occurs in Vietnamese</div>
+            <div class="term-output">! stacked: ầể — vowel mark + tone, check every word</div>
+            <div class="term-line"><span class="term-prompt">$</span><span>vietsvg finish logo.svg --fix fixes.json --render</span></div>
+            <div class="term-output">fix: 'Chiuë' -&gt; 'Chiêu'</div>
+            <div class="term-output">fix: 'chao' -&gt; 'chào'</div>
+            <div class="term-output">Wrote: logo-finished.svg (361 bytes)</div>
+            <div class="term-line"><span class="term-prompt">$</span><span></span></div>
+          </div>
+        </div>
+
+        <div class="walkthrough-steps">
+          <div class="step-item">
+            <span class="step-dot" aria-hidden="true"></span>
+            <div>
+              <div class="step-title">Check</div>
+              <div class="step-desc">Scan for missing or broken Vietnamese diacritics.</div>
+            </div>
+          </div>
+          <div class="step-item">
+            <span class="step-dot" aria-hidden="true"></span>
+            <div>
+              <div class="step-title">Confirm fixes</div>
+              <div class="step-desc">Apply verified corrections with full control.</div>
+            </div>
+          </div>
+          <div class="step-item">
+            <span class="step-dot" aria-hidden="true"></span>
+            <div>
+              <div class="step-title">Finish</div>
+              <div class="step-desc">Export a tight-cropped, production-ready SVG file.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Vietnamese text, fixed. + Risk Tiers -->
+    <section class="text-section">
+      <div class="container">
+        <h2 class="section-heading">Vietnamese text, fixed.</h2>
+        <p class="section-intro">
+          Vietnamese diacritics break AI-generated logos and diagrams. VietSVG restores them, keeps your artwork intact, and gives you a clean SVG ready to ship.
+        </p>
+
+        <div class="risk-table" role="table" aria-label="Risk tiers">
+          <div class="risk-group-header" role="rowgroup">Caught with certainty</div>
+          <div class="risk-row" role="row">
+            <span class="risk-tag" role="cell">definite</span>
+            <span class="risk-title" role="cell">Impossible characters</span>
+            <span class="risk-desc" role="cell">Letters like ǎ or ë that never occur in Vietnamese. Flagged for a fix you confirm — nothing is applied silently.</span>
+            <span role="cell"></span>
+          </div>
+
+          <div class="risk-group-header" role="rowgroup">Check every character</div>
+          <div class="risk-row" role="row">
+            <span class="risk-tag" role="cell">stacked</span>
+            <span class="risk-title" role="cell">Stacked diacritics</span>
+            <span class="risk-desc" role="cell">Vowel mark + tone in one slot (ằ ầ ề ồ ờ ừ) — the tier AI models break most. Verify each word.</span>
+            <span role="cell"></span>
+          </div>
+          <div class="risk-row" role="row">
+            <span class="risk-tag" role="cell">ocr</span>
+            <span class="risk-title" role="cell">OCR mismatch</span>
+            <span class="risk-desc" role="cell">The embedded OCR text disagrees with the visible text, so one of them is wrong.</span>
+            <span role="cell"></span>
+          </div>
+
+          <div class="risk-group-header" role="rowgroup">Cross-check against your source</div>
+          <div class="risk-row" role="row">
+            <span class="risk-tag" role="cell">digits</span>
+            <span class="risk-title" role="cell">Digits present</span>
+            <span class="risk-desc" role="cell">Numbers and codes the model may have dropped or mangled. Compare against your source artwork.</span>
+            <span role="cell"></span>
+          </div>
+          <div class="risk-row" role="row">
+            <span class="risk-tag" role="cell">review</span>
+            <span class="risk-title" role="cell">Everything else</span>
+            <span class="risk-desc" role="cell">Anything not caught above is listed for a manual once-over before you ship.</span>
+            <span role="cell"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Demo + Link Cards -->
+    <section class="demo-section" id="demo">
+      <div class="container">
+        <h2 class="section-heading">Try it on your own SVG.</h2>
+        <p class="section-intro">
+          Drop in an SVG with broken Vietnamese text, see every risky character flagged by tier, confirm your fixes, and download the finished file. It all runs locally in this page.
+        </p>
+
+        <div class="demo-panel" id="demo-panel" style="padding: 18px;">
+          <iframe src="https://konoha95.github.io/vietsvg/" title="VietSVG live demo" loading="lazy" style="width: 100%; height: 560px; border: 0; border-radius: 8px; background: #fff;"></iframe>
+          <p class="demo-note" style="cursor: default; margin-top: 14px;">
+            The real demo, running in your browser — your file never leaves your device.
+            <a href="https://konoha95.github.io/vietsvg/" target="_blank" rel="noopener" style="color: var(--accent-green);">Open it full-screen</a>
+          </p>
+        </div>
+
+        <div class="link-cards">
+          <a href="https://pypi.org/project/vietsvg/" target="_blank" rel="noopener" class="link-card">
+            <div class="link-card-head">
+              <span class="link-card-title">Install from PyPI</span>
+              <svg class="link-card-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="7" y1="17" x2="17" y2="7"></line>
+                <polyline points="7 7 17 7 17 17"></polyline>
+              </svg>
+            </div>
+            <p class="link-card-desc">One command. Works on macOS, Linux, and Windows.</p>
+            <div class="link-card-art" aria-hidden="true">
+              <!-- Python snake mark -->
+              <svg width="112" height="112" viewBox="0 0 120 120" fill="none">
+                <path d="M58 18C38 18 39 27 39 27v11h21v4H30c-9 0-17 7-17 19s7 19 17 19h10V69c0-9 8-17 17-17h20c8 0 14-6 14-14V27c0-9-11-9-33-9z" fill="#f1f5f9"></path>
+                <ellipse cx="49" cy="29" rx="3.2" ry="4" fill="#0a101f"></ellipse>
+                <path d="M62 102c20 0 19-9 19-9V82H60v-4h30c9 0 17-7 17-19s-7-19-17-19H80v11c0 9-8 17-17 17H43c-8 0-14 6-14 14v11c0 9 11 9 33 9z" fill="#f1f5f9"></path>
+                <ellipse cx="71" cy="91" rx="3.2" ry="4" fill="#0a101f"></ellipse>
+              </svg>
+            </div>
+          </a>
+
+          <a href="https://github.com/Konoha95/vietsvg#readme" target="_blank" rel="noopener" class="link-card">
+            <div class="link-card-head">
+              <span class="link-card-title">Read the docs</span>
+              <svg class="link-card-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="7" y1="17" x2="17" y2="7"></line>
+                <polyline points="7 7 17 7 17 17"></polyline>
+              </svg>
+            </div>
+            <p class="link-card-desc">Every flag, every rule, every edge case.</p>
+            <div class="link-card-art" aria-hidden="true">
+              <!-- Clean light right-pointing arrow -->
+              <svg width="92" height="92" viewBox="0 0 96 96" fill="none">
+                <line x1="16" y1="48" x2="78" y2="48" stroke="#f1f5f9" stroke-width="6.5" stroke-linecap="round"></line>
+                <polyline points="54 24 78 48 54 72" stroke="#f1f5f9" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"></polyline>
+              </svg>
+            </div>
+          </a>
+
+          <a href="https://github.com/Konoha95/vietsvg" target="_blank" rel="noopener" class="link-card">
+            <div class="link-card-head">
+              <span class="link-card-title">Star on GitHub</span>
+              <svg class="link-card-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="7" y1="17" x2="17" y2="7"></line>
+                <polyline points="7 7 17 7 17 17"></polyline>
+              </svg>
+            </div>
+            <p class="link-card-desc">Issues, discussions, and release notes.</p>
+            <div class="link-card-art" aria-hidden="true">
+              <!-- Compact light GitHub octocat silhouette -->
+              <svg width="92" height="92" viewBox="0 0 96 96" fill="none">
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M48 10C27 10 10 27 10 48c0 16.8 10.9 31 26 36 1.9.4 2.6-.8 2.6-1.8 0-.9 0-3.3-.1-6.5-10.6 2.3-12.8-5.1-12.8-5.1-1.7-4.4-4.2-5.6-4.2-5.6-3.4-2.3.3-2.3.3-2.3 3.8.3 5.8 3.9 5.8 3.9 3.4 5.8 8.9 4.1 11 3.1.3-2.5 1.3-4.1 2.4-5.1-8.4-1-17.3-4.2-17.3-18.8 0-4.2 1.5-7.6 3.9-10.2-.4-1-1.7-4.8.4-10 0 0 3.2-1 10.5 3.9 3-.8 6.3-1.3 9.5-1.3s6.5.4 9.5 1.3c7.3-4.9 10.5-3.9 10.5-3.9 2.1 5.2.8 9 .4 10 2.4 2.7 3.9 6.1 3.9 10.2 0 14.6-8.9 17.8-17.4 18.8 1.4 1.2 2.6 3.5 2.6 7 0 5.1-.1 9.2-.1 10.4 0 1 .7 2.2 2.6 1.8 15.1-5 26-19.2 26-36 0-21-17-38-38-38z" fill="#f1f5f9"></path>
+              </svg>
+            </div>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="faq-section" id="faq">
+      <div class="container">
+        <div class="faq-inner">
+          <h2 class="section-heading">Frequently asked questions</h2>
+          <div class="faq-list">
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span>What file types does VietSVG support?</span>
+                <svg class="faq-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="18 15 12 9 6 15"></polyline>
+                </svg>
+              </button>
+              <div class="faq-panel">
+                <div class="faq-answer-wrap">
+                  <p class="faq-answer">Standard SVG files from any AI generator or vector editor. VietSVG also renders crisp PNG previews alongside your tight-cropped SVG when you pass <code>--render</code>.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span>Does VietSVG work with other design tools?</span>
+                <svg class="faq-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="18 15 12 9 6 15"></polyline>
+                </svg>
+              </button>
+              <div class="faq-panel">
+                <div class="faq-answer-wrap">
+                  <p class="faq-answer">Yes. Output files are clean, valid SVGs with tight viewBoxes and standard Unicode Vietnamese text that open cleanly in Figma, Illustrator, Inkscape, and every modern browser.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span>Is my data safe?</span>
+                <svg class="faq-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="18 15 12 9 6 15"></polyline>
+                </svg>
+              </button>
+              <div class="faq-panel">
+                <div class="faq-answer-wrap">
+                  <p class="faq-answer">VietSVG runs locally on your machine. If you opt in to the BYOK Grok proofreader for ambiguous Vietnamese phrases, your own API key is used directly and only the flagged text snippets are sent—nothing passes through a VietSVG server.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span>What languages does VietSVG support?</span>
+                <svg class="faq-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="18 15 12 9 6 15"></polyline>
+                </svg>
+              </button>
+              <div class="faq-panel">
+                <div class="faq-answer-wrap">
+                  <p class="faq-answer">VietSVG is purpose-built for Vietnamese and its stacked diacritics (ằ ầ ề ồ ờ ừ), while leaving English words, numbers, and product codes untouched.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span>How accurate are the fixes?</span>
+                <svg class="faq-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="18 15 12 9 6 15"></polyline>
+                </svg>
+              </button>
+              <div class="faq-panel">
+                <div class="faq-answer-wrap">
+                  <p class="faq-answer">VietSVG never guesses text silently. Every uncertain fix is written to <code>fixes.json</code> with its risk tier so you confirm the exact Vietnamese spelling before anything is applied.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span>Do I need to know Python to use VietSVG?</span>
+                <svg class="faq-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="18 15 12 9 6 15"></polyline>
+                </svg>
+              </button>
+              <div class="faq-panel">
+                <div class="faq-answer-wrap">
+                  <p class="faq-answer">No. Install once with <code>pip install vietsvg</code> and run two short commands in your terminal. No Python code required.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span>What does it cost?</span>
+                <svg class="faq-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="18 15 12 9 6 15"></polyline>
+                </svg>
+              </button>
+              <div class="faq-panel">
+                <div class="faq-answer-wrap">
+                  <p class="faq-answer">VietSVG is free and open-source under the MIT License. Use it in personal, studio, or commercial projects without restriction.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand-col">
+          <span class="badge-verified">MIT License</span>
+          <p class="footer-summary">
+            Vietnamese diacritics break AI-generated logos and diagrams. VietSVG restores them, keeps your artwork intact, and gives you a clean SVG ready to ship.
+          </p>
+        </div>
+
+        <div>
+          <div class="footer-col-title">Tool</div>
+          <ul class="footer-links">
+            <li><a href="https://pypi.org/project/vietsvg/" target="_blank" rel="noopener" class="link-underline">PyPI</a></li>
+            <li><a href="https://github.com/Konoha95/vietsvg" target="_blank" rel="noopener" class="link-underline">GitHub</a></li>
+            <li><a href="#how-it-works" class="link-underline">Docs</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <div class="footer-col-title">Project</div>
+          <ul class="footer-links">
+            <li><a href="#why" class="link-underline">Why VietSVG</a></li>
+            <li><a href="#demo" class="link-underline">Demo</a></li>
+            <li><a href="#faq" class="link-underline">FAQ</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>VietSVG</span>
+        <span>MIT License</span>
+      </div>
+    </div>
+
+    <div class="footer-wordmark-wrap" aria-hidden="true">
+      <div class="footer-wordmark" id="footer-wordmark">VietSVG</div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // 1. On-load & scroll reveals
+      if (!reducedMotion) {
+        document.documentElement.classList.add('motion-ready');
+
+        requestAnimationFrame(() => {
+          const line1 = document.querySelector('.headline-line[data-line="1"]');
+          const line2 = document.querySelector('.headline-line[data-line="2"]');
+          const fades = document.querySelectorAll('.hero-fade');
+          const cardBefore = document.getElementById('card-before');
+          const cardAfter = document.getElementById('card-after');
+
+          if (line1) line1.classList.add('is-visible');
+          setTimeout(() => { if (line2) line2.classList.add('is-visible'); }, 90);
+          setTimeout(() => {
+            fades.forEach(el => el.classList.add('is-visible'));
+          }, 290);
+          setTimeout(() => {
+            if (cardBefore) cardBefore.classList.add('is-visible');
+          }, 440);
+          setTimeout(() => {
+            if (cardAfter) {
+              cardAfter.classList.add('is-visible');
+              setTimeout(() => cardAfter.classList.add('is-accent-drawn'), 220);
+            }
+          }, 560);
+        });
+
+        // IntersectionObserver for scroll reveals
+        if ('IntersectionObserver' in window) {
+          const observer = new IntersectionObserver((entries, obs) => {
+            entries.forEach(entry => {
+              if (!entry.isIntersecting) return;
+              const target = entry.target;
+
+              if (target.classList.contains('failure-grid')) {
+                const tiles = target.querySelectorAll('.failure-tile');
+                tiles.forEach((tile, idx) => {
+                  setTimeout(() => {
+                    tile.classList.add('is-visible');
+                    if (idx === 0) {
+                      setTimeout(() => tile.classList.add('is-slash-drawn'), 220);
+                    }
+                  }, idx * 80);
+                });
+                obs.unobserve(target);
+              } else if (target.id === 'walkthrough-diagram') {
+                target.classList.add('is-visible');
+                obs.unobserve(target);
+              } else if (target.classList.contains('risk-table')) {
+                const rows = target.querySelectorAll('.risk-row');
+                rows.forEach((row, idx) => {
+                  setTimeout(() => row.classList.add('is-visible'), idx * 50);
+                });
+                obs.unobserve(target);
+              } else if (target.id === 'demo-card') {
+                target.classList.add('is-visible');
+                obs.unobserve(target);
+              }
+            });
+          }, { threshold: 0.15 });
+
+          const failureGrid = document.querySelector('.failure-grid');
+          const diagram = document.getElementById('walkthrough-diagram');
+          const riskTable = document.querySelector('.risk-table');
+          const demoCard = document.getElementById('demo-card');
+
+          if (failureGrid) observer.observe(failureGrid);
+          if (diagram) observer.observe(diagram);
+          if (riskTable) observer.observe(riskTable);
+          if (demoCard) observer.observe(demoCard);
+        }
+
+        // Footer giant wordmark linear rise tied to last 300px of scroll
+        const wordmark = document.getElementById('footer-wordmark');
+        if (wordmark) {
+          const updateWordmark = () => {
+            const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+            const remaining = Math.max(0, maxScroll - window.scrollY);
+            const progress = 1 - Math.min(1, remaining / 300);
+            const offset = 24 * (1 - progress);
+            wordmark.style.transform = 'translateY(' + offset.toFixed(1) + 'px)';
+          };
+          window.addEventListener('scroll', updateWordmark, { passive: true });
+          updateWordmark();
+        }
+      }
+
+      // 2. Copy terminal commands
+      const copyBtn = document.getElementById('copy-cmd-btn');
+      const copyLabel = document.getElementById('copy-cmd-label');
+      const cliSnippet = [
+        'pip install vietsvg',
+        'vietsvg check logo.svg',
+        'vietsvg finish --fix fixes.json --render'
+      ].join('\n');
+
+      if (copyBtn && copyLabel) {
+        copyBtn.addEventListener('click', () => {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(cliSnippet).catch(() => {});
+          }
+          copyLabel.textContent = 'Copied';
+          setTimeout(() => { copyLabel.textContent = 'Copy'; }, 1600);
+        });
+      }
+
+      // 4. FAQ Accordion
+      const faqItems = document.querySelectorAll('.faq-item');
+      faqItems.forEach(item => {
+        const trigger = item.querySelector('.faq-trigger');
+        if (!trigger) return;
+        trigger.addEventListener('click', () => {
+          const isOpen = item.classList.toggle('is-open');
+          trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

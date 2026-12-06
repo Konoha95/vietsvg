@@ -48,9 +48,11 @@ This project is developed with [Grok Build](https://grok.com/product/build) and 
 
 Drop an SVG into the browser demo and see the tight crop plus the diacritic
 risk report — everything runs locally in your browser, nothing is uploaded:
-**https://konoha95.github.io/vietsvg/** · **https://vietsvg.netlify.app/**
-(source in [`docs/`](docs/); the Netlify deployment is powered by
-[Netlify](https://www.netlify.com)).
+**https://konoha95.github.io/vietsvg/** (demo) ·
+**https://vietsvg.netlify.app/** (landing page with the demo embedded;
+demo also at https://vietsvg.netlify.app/demo/)
+(source in [`docs/`](docs/) and [`site/`](site/); the Netlify deployment is
+powered by [Netlify](https://www.netlify.com)).
 
 ## Roadmap
 
