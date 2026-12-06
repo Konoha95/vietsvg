@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.3.0 — 2026-12-06
+
+- Removed the Gemini proofreader backend (`--gemini-proofread`,
+  added in 0.2.0). It never passed live verification — the provider
+  returned overload errors throughout testing — so the proofreader
+  surface now focuses on the Grok backend (`--grok-proofread`),
+  which shares the same conservative prompt and parser.
+- Deep-review fixes (each reproduced before fixing):
+  - Transforms now use full matrix math (rotate/skew included), so
+    rotated artwork is no longer clipped by the crop.
+  - Arc bounds use the rotated ellipse box instead of unrotated
+    radii around the chord midpoint.
+  - Malformed path data (truncated coordinates) reports instead of
+    crashing with `IndexError`.
+  - Fixes are applied to parsed text nodes: XML-escaped text
+    matches, `&`/`<` in replacements stay valid, attributes and
+    comments are untouched, and a word stored in both NFC and NFD
+    is corrected everywhere.
+  - The root `viewBox` is set on the parsed root (single-quoted,
+    absent, and comment-shadowed attributes all handled).
+  - Sub-unit canvases keep positive viewBox dimensions instead of
+    rounding to `0 0 0 0`.
+  - OCR comparison treats tone-placement variants (hòa/hoà) as
+    equivalent; real tone differences still flag.
+  - DTD entity declarations are rejected (expansion risk).
+  - `--grok-proofread` sends only flagged strings to the API.
+  - Browser demo: SVG-derived text is escaped before rendering,
+    active content is stripped before preview, and its crop/fix
+    logic mirrors the Python fixes above.
+- Test suite: 33 tests (Gemini round-trip tests removed with the
+  backend; 15 review-regression tests added).
+
 ## 0.2.1 — 2026-12-06
 
 - Fixed silent misses on NFD-encoded text (base letter + combining

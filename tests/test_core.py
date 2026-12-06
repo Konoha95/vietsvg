@@ -4,8 +4,9 @@ import unicodedata
 import unittest
 from unittest import mock
 
-from vietsvg.core import analyze_svg_text, finish_svg_text
-from vietsvg.gemini_proofread import suggest_fixes as gemini_suggest_fixes
+from xml.etree import ElementTree
+
+from vietsvg.core import analyze_svg_text, finish_svg_text, path_points
 from vietsvg.grok_proofread import parse_suggestions, suggest_fixes
 
 SAMPLE = """<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
@@ -150,36 +151,122 @@ class _FakeResponse(io.BytesIO):
         return False
 
 
-class TestGeminiProofread(unittest.TestCase):
-    def test_requires_key(self):
-        with mock.patch.dict("os.environ", {}, clear=True):
-            with self.assertRaises(RuntimeError):
-                gemini_suggest_fixes(["Xin chao Chiuë"], api_key="")
+class TestSolReviewFixes(unittest.TestCase):
+    """Regressions from the 2026-12-06 deep review (Sol)."""
 
-    def test_empty_texts_short_circuits_with_key(self):
-        self.assertEqual(gemini_suggest_fixes([], api_key="test-key"), {})
+    def test_rotated_shape_not_clipped(self):
+        r = analyze_svg_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">'
+            '<rect x="0" y="0" width="500" height="20" '
+            'transform="matrix(0 1 -1 0 100 100)"/></svg>')
+        x, y, w, h = (float(v) for v in r["viewBox_suggested"].split())
+        # Rotated rect occupies x 80-100, y 100-600.
+        self.assertLessEqual(x, 80)
+        self.assertGreaterEqual(y + h, 600)
 
-    def test_generate_content_round_trip(self):
-        body = json.dumps({
-            "candidates": [{"content": {"parts": [
-                {"text": '{"Xin chao Chiuë": "Xin chào Chiêu"}'}]}}],
-        }).encode("utf-8")
+    def test_rotate_transform(self):
+        r = analyze_svg_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">'
+            '<rect x="100" y="100" width="200" height="20" '
+            'transform="rotate(90 100 100)"/></svg>')
+        x, y, w, h = (float(v) for v in r["viewBox_suggested"].split())
+        self.assertGreater(h, 150)  # long axis now vertical
+
+    def test_single_quoted_viewbox_rewritten(self):
+        out, r = finish_svg_text(
+            "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>"
+            "<rect x='10' y='10' width='20' height='20'/></svg>")
+        self.assertNotEqual(r["viewBox_after"], "0 0 100 100")
+
+    def test_comment_viewbox_not_rewritten_root_is(self):
+        out, r = finish_svg_text(
+            '<!-- viewBox="old" --><svg xmlns="http://www.w3.org/2000/svg" '
+            'viewBox="0 0 1024 1024"><rect x="300" y="300" width="100" '
+            'height="100"/></svg>')
+        self.assertIn('viewBox="old"', out)  # comment preserved
+        self.assertEqual(r["viewBox_after"], "288 288 124 124")
+
+    def test_missing_viewbox_added(self):
+        out, r = finish_svg_text(
+            '<svg xmlns="http://www.w3.org/2000/svg">'
+            '<rect x="10" y="10" width="20" height="20"/></svg>')
+        self.assertIn('viewBox="', out)
+
+    def test_incomplete_path_does_not_crash(self):
+        r = analyze_svg_text(
+            '<svg xmlns="http://www.w3.org/2000/svg"><path d="M10 10 L20"/></svg>')
+        self.assertTrue(r["valid"])
+
+    def test_fix_with_ampersand_stays_valid_xml(self):
+        out, r = finish_svg_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
+            '<text x="0" y="10">Chiuë</text></svg>', {"Chiuë": "Chiêu & phở"})
+        ElementTree.fromstring(out)  # must parse
+        self.assertIn("Chiêu &amp; phở", out)
+
+    def test_fix_matches_escaped_text(self):
+        out, r = finish_svg_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
+            '<text x="0" y="10">A &amp; B</text></svg>', {"A & B": "C"})
+        self.assertEqual(r["fixes_applied"], {"A & B": "C"})
+
+    def test_fix_applies_to_both_normalization_forms(self):
+        nfd = unicodedata.normalize("NFD", "Chiuë")
+        out, r = finish_svg_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
+            f'<text x="0" y="10">Chiuë</text><text x="0" y="30">{nfd}</text></svg>',
+            {"Chiuë": "Chiêu"})
+        self.assertNotIn("ë", unicodedata.normalize("NFC", out))
+
+    def test_subunit_viewbox_stays_positive(self):
+        r = analyze_svg_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 0.1 0.1">'
+            '<rect x="0.01" y="0.01" width="0.05" height="0.05"/></svg>')
+        w, h = (float(v) for v in r["viewBox_suggested"].split()[2:])
+        self.assertGreater(w, 0)
+        self.assertGreater(h, 0)
+
+    def test_ocr_tone_placement_variant_not_flagged(self):
+        r = analyze_svg_text(
+            '<svg xmlns="http://www.w3.org/2000/svg">'
+            '<text data-ocr="hòa">hoà</text></svg>')
+        self.assertFalse(any(f.startswith("ocr") for f in r["texts"][0]["flags"]))
+
+    def test_ocr_real_tone_difference_flagged(self):
+        r = analyze_svg_text(
+            '<svg xmlns="http://www.w3.org/2000/svg">'
+            '<text data-ocr="má">mà</text></svg>')
+        self.assertTrue(any(f.startswith("ocr") for f in r["texts"][0]["flags"]))
+
+    def test_rotated_arc_bounds_cover_ellipse(self):
+        pts = path_points("M0 0 A100 20 45 0 1 100 0")
+        ys = [p[1] for p in pts]
+        self.assertGreater(max(ys) - min(ys), 80)  # old bound gave 40
+
+    def test_dtd_entities_rejected(self):
+        r = analyze_svg_text(
+            '<?xml version="1.0"?><!DOCTYPE svg [<!ENTITY x "hi">]>'
+            '<svg xmlns="http://www.w3.org/2000/svg"><text>&x;</text></svg>')
+        self.assertFalse(r["valid"])
+
+    def test_proofread_sends_only_flagged_texts(self):
+        from vietsvg import cli
         captured = {}
 
-        def fake_urlopen(req, timeout=None):
-            captured["url"] = req.full_url
-            captured["key_header"] = req.headers.get("X-goog-api-key")
-            captured["payload"] = json.loads(req.data.decode("utf-8"))
-            return _FakeResponse(body)
+        def fake_suggest(texts):
+            captured["texts"] = texts
+            return {}
 
-        with mock.patch("vietsvg.gemini_proofread.urllib.request.urlopen", fake_urlopen):
-            out = gemini_suggest_fixes(["Xin chao Chiuë"], api_key="test-key",
-                                       model="gemini-test")
-        self.assertEqual(out, {"Xin chao Chiuë": "Xin chào Chiêu"})
-        self.assertIn("models/gemini-test:generateContent", captured["url"])
-        self.assertNotIn("test-key", captured["url"])
-        self.assertEqual(captured["key_header"], "test-key")
-        self.assertEqual(captured["payload"]["generationConfig"]["temperature"], 0)
+        report = {"texts": [
+            {"text": "Xin chao Chiuë", "flags": ["definite: ë"]},
+            {"text": "Hello world", "flags": []},
+        ]}
+        with mock.patch("vietsvg.grok_proofread.suggest_fixes", fake_suggest):
+            import pathlib
+            rc = cli._run_proofread("Grok", fake_suggest,
+                                    pathlib.Path("/tmp/x.svg"), report)
+        self.assertEqual(rc, 0)
+        self.assertEqual(captured["texts"], ["Xin chao Chiuë"])
 
 
 if __name__ == "__main__":

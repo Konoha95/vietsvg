@@ -3,13 +3,12 @@
 Usage:
     vietsvg check <file.svg>
     vietsvg finish <file.svg> [--fix fixes.json] [--render]
-                             [--grok-proofread | --gemini-proofread]
+                             [--grok-proofread]
 
 `check` prints the diacritic risk report without modifying anything.
 `finish` writes <stem>-finished.svg next to the input: tightly cropped,
-with confirmed fixes applied. --grok-proofread / --gemini-proofread
-additionally ask Grok (BYOK via XAI_API_KEY) or Gemini (BYOK via
-GEMINI_API_KEY) for fix suggestions and write them to
+with confirmed fixes applied. --grok-proofread additionally asks Grok
+(BYOK via XAI_API_KEY) for fix suggestions and writes them to
 <stem>-fixes.suggested.json for human confirmation; suggestions are
 never applied automatically.
 """
@@ -44,7 +43,12 @@ def cmd_check(args) -> int:
 
 
 def _run_proofread(name: str, suggest_fixes, src: Path, report: dict) -> int:
-    texts = [t["text"] for t in report["texts"]]
+    # Only flagged strings go to the API: unflagged text needs no
+    # suggestions and should not leave the machine.
+    texts = [t["text"] for t in report["texts"] if t["flags"]]
+    if not texts:
+        print("No flagged text nodes; nothing to proofread.")
+        return 0
     try:
         suggestions = suggest_fixes(texts)
     except Exception as e:  # noqa: BLE001 - surface any proofreader failure plainly
@@ -82,11 +86,6 @@ def cmd_finish(args) -> int:
         if _run_proofread("Grok", suggest_fixes, src, report):
             return 1
 
-    if args.gemini_proofread:
-        from .gemini_proofread import suggest_fixes
-        if _run_proofread("Gemini", suggest_fixes, src, report):
-            return 1
-
     if args.render:
         try:
             import cairosvg
@@ -110,11 +109,8 @@ def main(argv=None) -> int:
     p_finish.add_argument("file")
     p_finish.add_argument("--fix", help="JSON mapping of confirmed {wrong: right} fixes")
     p_finish.add_argument("--render", action="store_true", help="also render a PNG proof")
-    proofread = p_finish.add_mutually_exclusive_group()
-    proofread.add_argument("--grok-proofread", action="store_true",
-                           help="ask Grok (XAI_API_KEY) for fix suggestions to confirm")
-    proofread.add_argument("--gemini-proofread", action="store_true",
-                           help="ask Gemini (GEMINI_API_KEY) for fix suggestions to confirm")
+    p_finish.add_argument("--grok-proofread", action="store_true",
+                          help="ask Grok (XAI_API_KEY) for fix suggestions to confirm")
     p_finish.set_defaults(func=cmd_finish)
     args = parser.parse_args(argv)
     return args.func(args)

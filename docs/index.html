@@ -86,6 +86,41 @@ const EXAMPLE = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="10
 </svg>`;
 let current = { raw: "", suggested: null, before: null };
 
+// Everything derived from the dropped SVG is untrusted: escape it
+// before it touches innerHTML, and strip active content before the
+// SVG itself is inserted for preview/measurement.
+function esc(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function sanitize(raw) {
+  const doc = new DOMParser().parseFromString(raw, "image/svg+xml");
+  if (doc.querySelector("parsererror") || !doc.documentElement) return "";
+  doc.querySelectorAll("script").forEach(el => el.remove());
+  doc.querySelectorAll("*").forEach(el => {
+    [...el.attributes].forEach(a => {
+      const n = a.name.toLowerCase(), v = a.value.trim().toLowerCase();
+      if (n.startsWith("on") || ((n === "href" || n.endsWith(":href")) && v.startsWith("javascript:")))
+        el.removeAttribute(a.name);
+    });
+  });
+  return new XMLSerializer().serializeToString(doc.documentElement);
+}
+
+const TONES = new Set(["̀", "́", "̃", "̉", "̣"]);
+function ocrEquivalent(a, b) {
+  // hòa vs hoà: both accepted placements, not an OCR disagreement.
+  const wa = a.split(/\s+/), wb = b.split(/\s+/);
+  if (wa.length !== wb.length) return false;
+  return wa.every((x, i) => {
+    const dx = [...x.normalize("NFD")], dy = [...wb[i].normalize("NFD")];
+    const sk = arr => arr.filter(c => !TONES.has(c)).join("");
+    const tn = arr => arr.filter(c => TONES.has(c)).sort().join("");
+    return sk(dx) === sk(dy) && tn(dx) === tn(dy);
+  });
+}
+
 function scanTexts(doc) {
   const out = [];
   doc.querySelectorAll("text").forEach(el => {
@@ -99,7 +134,7 @@ function scanTexts(doc) {
     if (bad.length) flags.push(["definite", `definite: ${bad.join("")} never occurs in Vietnamese`]);
     if (risky.length) flags.push(["stacked", `stacked: ${risky.join("")} — vowel mark + tone, check every word`]);
     const ocr = (el.getAttribute("data-ocr") || "").trim().normalize("NFC");
-    if (ocr && ocr !== t) flags.push(["review", `ocr: data-ocr reads "${ocr}"`]);
+    if (ocr && !ocrEquivalent(ocr, t)) flags.push(["review", `ocr: data-ocr reads "${ocr}"`]);
     if (/\d/.test(t)) flags.push(["review", "digits: verify numbers against the source image"]);
     if (!bad.length && !risky.length && [...t].some(c => c.codePointAt(0) > 127))
       flags.push(["review", "review: has Vietnamese diacritics — proofread by eye"]);
@@ -108,9 +143,15 @@ function scanTexts(doc) {
   return out;
 }
 
+const WHITE = new Set(["#fff", "#ffffff", "white", "none"]);
+function fmt(v) {
+  const s = v.toFixed(3).replace(/0+$/, "").replace(/\.$/, "");
+  return (s === "" || s === "-0") ? "0" : s;
+}
+
 function suggestViewBox(raw) {
   const stage = document.getElementById("stage");
-  stage.innerHTML = raw;
+  stage.innerHTML = sanitize(raw);
   const svg = stage.querySelector("svg");
   if (!svg) return null;
   const vb = (svg.getAttribute("viewBox") || "0 0 1024 1024").split(/[\s,]+/).map(Number);
@@ -119,8 +160,6 @@ function suggestViewBox(raw) {
   svg.querySelectorAll("rect,circle,ellipse,line,polyline,polygon,path,text,image").forEach(el => {
     let b; try { b = el.getBBox(); } catch { return; }
     if (!b || (b.width === 0 && b.height === 0)) return;
-    const isBg = b.width > 0.92 * canvas[2] && b.height > 0.92 * canvas[3];
-    if (isBg) return;
     // getBBox is in local coords; use getCTM to lift to root coords.
     let x0 = b.x, y0 = b.y, x1 = b.x + b.width, y1 = b.y + b.height;
     const m = el.getCTM && svg.getCTM ? (() => { const a = el.getCTM(), s = svg.getCTM(); return s ? s.inverse().multiply(a) : a; })() : null;
@@ -129,29 +168,51 @@ function suggestViewBox(raw) {
       x0 = Math.min(...pts.map(p=>p[0])); x1 = Math.max(...pts.map(p=>p[0]));
       y0 = Math.min(...pts.map(p=>p[1])); y1 = Math.max(...pts.map(p=>p[1]));
     }
+    // Same background rule as the Python cropper: near-full-canvas,
+    // or wide + white-filled; text is never background.
+    const fill = (el.getAttribute("fill") || "").trim().toLowerCase();
+    const isBg = el.tagName.toLowerCase() !== "text" && (
+      ((x1-x0) > 0.92 * canvas[2] && (y1-y0) > 0.92 * canvas[3]) ||
+      ((x1-x0) > 0.95 * canvas[2] && (y1-y0) > 0.5 * canvas[3] && WHITE.has(fill)));
+    if (isBg) return;
     box = box ? [Math.min(box[0],x0), Math.min(box[1],y0), Math.max(box[2],x1), Math.max(box[3],y1)] : [x0,y0,x1,y1];
   });
   stage.innerHTML = "";
   if (!box) return null;
   const x0 = Math.max(canvas[0], box[0] - PAD), y0 = Math.max(canvas[1], box[1] - PAD);
   const x1 = Math.min(canvas[0] + canvas[2], box[2] + PAD), y1 = Math.min(canvas[1] + canvas[3], box[3] + PAD);
-  return `${Math.round(x0)} ${Math.round(y0)} ${Math.round(x1-x0)} ${Math.round(y1-y0)}`;
+  const w = x1 > x0 ? x1 - x0 : 0.001, h = y1 > y0 ? y1 - y0 : 0.001;
+  return `${fmt(x0)} ${fmt(y0)} ${fmt(w)} ${fmt(h)}`;
 }
 
 function finish(raw, fixes) {
-  let out = raw;
-  const missing = [];
-  for (const [wrong, right] of Object.entries(fixes || {})) {
-    // Match every normalization form; the file may store NFD while the
-    // confirmed fix is typed in NFC. Report misses instead of silently
-    // downloading a file that still contains the broken word.
-    const forms = [...new Set([wrong, wrong.normalize("NFC"), wrong.normalize("NFD")])];
-    const hit = forms.find(f => f && out.includes(f));
-    if (hit) out = out.split(hit).join(right.normalize("NFC"));
-    else missing.push(wrong);
+  // Apply fixes to parsed text nodes, not raw source: escaped text
+  // matches, & or < in a replacement stays valid, attributes and
+  // comments are untouched, and NFC+NFD copies are all corrected.
+  const doc = new DOMParser().parseFromString(raw, "image/svg+xml");
+  if (doc.querySelector("parsererror") || !doc.documentElement) return raw;
+  const nfcFixes = Object.entries(fixes || {})
+    .filter(([k]) => k)
+    .map(([k, v]) => [k.normalize("NFC"), String(v).normalize("NFC")]);
+  const hits = new Set();
+  const walker = doc.createTreeWalker(doc.documentElement, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  for (const node of nodes) {
+    const parent = node.parentElement && node.parentElement.tagName.toLowerCase();
+    if (parent === "style" || parent === "script") continue;
+    let text = node.nodeValue.normalize("NFC"), changed = false;
+    for (const [wrong, right] of nfcFixes) {
+      if (text.includes(wrong)) { text = text.split(wrong).join(right); hits.add(wrong); changed = true; }
+    }
+    if (changed) node.nodeValue = text;
   }
+  const missing = nfcFixes.filter(([k]) => !hits.has(k)).map(([k]) => k);
   if (missing.length) alert("Fix not found in file, not applied: " + missing.join(", "));
-  if (current.suggested) out = out.replace(/viewBox="[^"]*"/, `viewBox="${current.suggested}"`);
+  if (current.suggested) doc.documentElement.setAttribute("viewBox", current.suggested);
+  let out = new XMLSerializer().serializeToString(doc.documentElement);
+  const decl = raw.match(/^\s*(<\?xml[^>]*\?>)/);
+  if (decl) out = decl[1] + "\n" + out;
   return out;
 }
 
@@ -165,15 +226,15 @@ function check() {
   current.before = doc.documentElement.getAttribute("viewBox");
   current.suggested = suggestViewBox(raw);
   document.getElementById("vbLine").innerHTML =
-    `viewBox: <code>${current.before || "(none)"}</code> → suggested <code>${current.suggested || "(no content found)"}</code>`;
+    `viewBox: <code>${esc(current.before || "(none)")}</code> → suggested <code>${esc(current.suggested || "(no content found)")}</code>`;
   const texts = scanTexts(doc);
   document.getElementById("texts").innerHTML = texts.length
-    ? "<ul>" + texts.map(t => `<li><code>${t.text.replace(/</g,"&lt;")}</code>` +
-        (t.flags.length ? "<ul>" + t.flags.map(([tier, msg]) => `<li class="flag-${tier}">${msg}</li>`).join("") + "</ul>"
+    ? "<ul>" + texts.map(t => `<li><code>${esc(t.text)}</code>` +
+        (t.flags.length ? "<ul>" + t.flags.map(([tier, msg]) => `<li class="flag-${tier}">${esc(msg)}</li>`).join("") + "</ul>"
                         : ' — <span class="ok">no flags</span>') + "</li>").join("") + "</ul>"
     : "<p>No &lt;text&gt; nodes found.</p>";
-  document.getElementById("before").innerHTML = raw;
-  document.getElementById("after").innerHTML = finish(raw, {});
+  document.getElementById("before").innerHTML = sanitize(raw);
+  document.getElementById("after").innerHTML = sanitize(finish(raw, {}));
   report.hidden = false;
 }
 
@@ -186,7 +247,7 @@ document.getElementById("finishBtn").addEventListener("click", () => {
   try { fixes = JSON.parse(document.getElementById("fixes").value || "{}"); }
   catch { alert("Fixes must be a JSON object like {\"Chiuë\": \"Chiêu\"}."); return; }
   const out = finish(current.raw, fixes);
-  document.getElementById("after").innerHTML = out;
+  document.getElementById("after").innerHTML = sanitize(out);
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([out], { type: "image/svg+xml" }));
   a.download = "finished.svg"; a.click(); URL.revokeObjectURL(a.href);

@@ -12,7 +12,7 @@ VietSVG finishes those files for real use:
 - **Tight auto-crop** — computes the true content bounding box (paths, shapes, text, transforms; full-canvas backgrounds ignored) and rewrites the root `viewBox`. In our verification runs the auto-crop matched a hand crop within 1 unit on a logo (`244 244 536 536` vs `244 244 535 535`).
 - **Diacritic risk scan** — lists every `<text>` node and flags risks by tier: `definite` (character never occurs in Vietnamese), `stacked` (vowel mark + tone — check every word), `ocr` (`data-ocr` disagrees), `digits` (verify numbers), `review` (has Vietnamese diacritics — proofread by eye).
 - **Confirmed fixes only** — applies a `{wrong: right}` JSON mapping a human confirmed. VietSVG never guesses text.
-- **Optional AI proofreader (Grok or Gemini)** — with your own `XAI_API_KEY` or `GEMINI_API_KEY`, asks the model to suggest fixes for flagged strings. Suggestions land in a JSON file for you to confirm; nothing is auto-applied.
+- **Optional AI proofreader (Grok)** — with your own `XAI_API_KEY`, asks the model to suggest fixes for flagged strings. Suggestions land in a JSON file for you to confirm; nothing is auto-applied.
 - **Render proof** — optional PNG render so you can eyeball the finished file against the source image.
 
 ## Quick start
@@ -25,8 +25,7 @@ git clone https://github.com/Konoha95/vietsvg && cd vietsvg && pip install -e .
 vietsvg check examples/broken-vietnamese.svg
 vietsvg finish examples/broken-vietnamese.svg --render
 vietsvg finish logo.svg --fix fixes.json --render
-XAI_API_KEY=... vietsvg finish logo.svg --grok-proofread
-GEMINI_API_KEY=... vietsvg finish logo.svg --gemini-proofread   # GEMINI_MODEL overrides the default model
+XAI_API_KEY=... vietsvg finish logo.svg --grok-proofread   # GEMINI_MODEL overrides the default model
 ```
 
 `fixes.json` is a plain mapping of confirmed corrections:
@@ -43,7 +42,7 @@ Vietnamese is spoken by ~90 million people, and AI design tools keep shipping te
 
 ## Built with Grok
 
-This project is developed with [Grok Build](https://grok.com/product/build) and uses the Grok API (bring your own key) for its optional proofreader; a Gemini proofreader with the same conservative prompt is available as an alternative backend. The proofreader prompt encodes the same diacritic risk tiers as the scanner, so model suggestions stay conservative: confident errors only, names never guessed.
+This project is developed with [Grok Build](https://grok.com/product/build) and uses the Grok API (bring your own key) for its optional proofreader. The proofreader prompt encodes the same diacritic risk tiers as the scanner, so model suggestions stay conservative: confident errors only, names never guessed.
 
 ## Web demo
 
@@ -63,7 +62,7 @@ risk report — everything runs locally in your browser, nothing is uploaded:
 
 ## Tiếng Việt
 
-VietSVG là công cụ hoàn thiện file SVG do AI tạo ra, chuyên cho nội dung tiếng Việt: tự cắt khung `viewBox` ôm sát nội dung, quét mọi chữ `<text>` và cảnh báo chỗ nghi sai dấu (dấu chồng như `ằ ầ ề` là nhóm rủi ro cao nhất; ký tự `ǎ`, `ë` là chắc chắn sai), áp dụng bảng sửa chữ đã được người soát xác nhận — công cụ không tự đoán chữ. Có thể bật thêm bộ soát lỗi bằng Grok hoặc Gemini (dùng API key của bạn) để nhận gợi ý sửa, vẫn phải xác nhận tay trước khi áp dụng.
+VietSVG là công cụ hoàn thiện file SVG do AI tạo ra, chuyên cho nội dung tiếng Việt: tự cắt khung `viewBox` ôm sát nội dung, quét mọi chữ `<text>` và cảnh báo chỗ nghi sai dấu (dấu chồng như `ằ ầ ề` là nhóm rủi ro cao nhất; ký tự `ǎ`, `ë` là chắc chắn sai), áp dụng bảng sửa chữ đã được người soát xác nhận — công cụ không tự đoán chữ. Có thể bật thêm bộ soát lỗi bằng Grok (dùng API key của bạn) để nhận gợi ý sửa, vẫn phải xác nhận tay trước khi áp dụng.
 
 ## Contributing
 
