@@ -1,5 +1,6 @@
 import io
 import json
+import unicodedata
 import unittest
 from unittest import mock
 
@@ -40,6 +41,50 @@ class TestAnalyze(unittest.TestCase):
     def test_invalid_xml(self):
         report = analyze_svg_text("<svg><unclosed>")
         self.assertFalse(report["valid"])
+
+
+def _svg_with_text(text, x=100, y=100, fs=40):
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">'
+            f'<text x="{x}" y="{y}" font-size="{fs}">{text}</text></svg>')
+
+
+class TestNormalization(unittest.TestCase):
+    """Generators may emit NFD; tiers and fixes must not silently miss."""
+
+    def test_nfd_stacked_still_flagged_stacked(self):
+        nfd = unicodedata.normalize("NFD", "trường ằ ầ ề")
+        report = analyze_svg_text(_svg_with_text(nfd))
+        flags = report["texts"][0]["flags"]
+        self.assertTrue(any(f.startswith("stacked") for f in flags), flags)
+
+    def test_nfd_definite_still_flagged_definite(self):
+        nfd = unicodedata.normalize("NFD", "Chiuë")
+        report = analyze_svg_text(_svg_with_text(nfd))
+        flags = report["texts"][0]["flags"]
+        self.assertTrue(any(f.startswith("definite") for f in flags), flags)
+
+    def test_nfd_text_still_crops(self):
+        nfd = unicodedata.normalize("NFD", "Xin chào Chiêu, trường ằ ầ ề ồ ờ ừ")
+        report = analyze_svg_text(_svg_with_text(nfd))
+        self.assertIsNotNone(report["viewBox_suggested"])
+
+    def test_wide_headline_is_not_background(self):
+        headline = ("Chương trình khuyến mãi đặc biệt chào mừng năm mới "
+                    "an khang thịnh vượng")
+        report = analyze_svg_text(_svg_with_text(headline, x=20))
+        self.assertIsNotNone(report["viewBox_suggested"])
+
+    def test_nfc_fix_applies_to_nfd_file(self):
+        nfd = unicodedata.normalize("NFD", "Xin chào Chiuë")
+        out, report = finish_svg_text(_svg_with_text(nfd), {"Chiuë": "Chiêu"})
+        self.assertIn("Chiêu", out)
+        self.assertEqual(report["fixes_applied"], {"Chiuë": "Chiêu"})
+        self.assertEqual(report["fixes_not_found"], [])
+
+    def test_missing_fix_is_reported_not_silent(self):
+        out, report = finish_svg_text(SAMPLE, {"KhongCo": "X"})
+        self.assertEqual(report["fixes_applied"], {})
+        self.assertEqual(report["fixes_not_found"], ["KhongCo"])
 
 
 class TestFinish(unittest.TestCase):

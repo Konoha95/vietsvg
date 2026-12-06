@@ -20,6 +20,7 @@ This module therefore:
 from __future__ import annotations
 
 import re
+import unicodedata
 from xml.etree import ElementTree
 
 PAD = 12.0
@@ -169,14 +170,20 @@ def bbox_of(el):
         x, y = fnum(a.get("x")), fnum(a.get("y"))
         fs = fnum(a.get("font-size"), 16.0)
         txt = "".join(el.itertext()).strip()
-        w = max(len(txt), 1) * 0.62 * fs
+        # Count base characters only: combining marks (NFD text) add no
+        # advance width, so len() would inflate the estimate by ~50%.
+        n = sum(1 for c in txt if not unicodedata.combining(c))
+        w = max(n, 1) * 0.62 * fs
         anchor = a.get("text-anchor", "start")
         x0 = x - w / 2 if anchor == "middle" else (x - w if anchor == "end" else x)
         return (x0, y - fs, x0 + w, y + 0.25 * fs)
     return None
 
 
-WHITE = {"#fff", "#ffffff", "white", "none", ""}
+# Explicit white-ish fills only. A missing fill attribute renders black
+# in SVG, so "" must not count as white — otherwise any wide element
+# with default fill (e.g. a long headline) is misread as background.
+WHITE = {"#fff", "#ffffff", "white", "none"}
 
 
 def _walk(el, ctx, boxes, canvas):
@@ -192,8 +199,10 @@ def _walk(el, ctx, boxes, canvas):
         y1 = ctx[1] + b[3] * ctx[3]
         cw, ch = canvas[2] - canvas[0], canvas[3] - canvas[1]
         fill = el.attrib.get("fill", "").strip().lower()
-        is_bg = ((x1 - x0) > 0.92 * cw and (y1 - y0) > 0.92 * ch) or (
-            (x1 - x0) > 0.95 * cw and fill in WHITE)
+        # Text is content, never background, however wide the line is.
+        is_bg = _tag(el) != "text" and (
+            ((x1 - x0) > 0.92 * cw and (y1 - y0) > 0.92 * ch)
+            or ((x1 - x0) > 0.95 * cw and (y1 - y0) > 0.5 * ch and fill in WHITE))
         if not is_bg:
             boxes.append((x0, y0, x1, y1))
     for child in el:
@@ -228,7 +237,10 @@ def scan_texts(root):
     for el in root.iter():
         if _tag(el) != "text":
             continue
-        t = "".join(el.itertext()).strip()
+        # AI generators may emit NFD (base + combining marks). The tier
+        # sets hold precomposed codepoints, so scan the NFC form or
+        # stacked/definite risks silently downgrade to "review".
+        t = unicodedata.normalize("NFC", "".join(el.itertext()).strip())
         if not t:
             continue
         flags = []
@@ -238,7 +250,7 @@ def scan_texts(root):
             flags.append(f"definite: {''.join(bad)} never occurs in Vietnamese")
         if risky:
             flags.append(f"stacked: {''.join(risky)} — vowel mark + tone, check every word")
-        ocr = (el.attrib.get("data-ocr") or "").strip()
+        ocr = unicodedata.normalize("NFC", (el.attrib.get("data-ocr") or "").strip())
         if ocr and ocr != t:
             flags.append(f"ocr: data-ocr reads {ocr!r}")
         if any(c.isdigit() for c in t):
@@ -274,11 +286,22 @@ def finish_svg_text(raw: str, fixes: dict | None = None) -> tuple[str, dict]:
         return raw, report
     out = raw
     applied = {}
+    not_found = []
     for wrong, right in (fixes or {}).items():
-        if wrong in out:
-            out = out.replace(wrong, right)
+        # The file may store the broken word in NFD while the confirmed
+        # fix is typed in NFC (or vice versa). Match every normalization
+        # form, write the replacement in NFC, and report misses instead
+        # of silently claiming success.
+        forms = {wrong, unicodedata.normalize("NFC", wrong),
+                 unicodedata.normalize("NFD", wrong)}
+        hit = next((f for f in forms if f and f in out), None)
+        if hit is not None:
+            out = out.replace(hit, unicodedata.normalize("NFC", right))
             applied[wrong] = right
+        else:
+            not_found.append(wrong)
     report["fixes_applied"] = applied
+    report["fixes_not_found"] = not_found
     new_vb = report["viewBox_suggested"]
     if new_vb:
         out, n = re.subn(r'viewBox="[^"]*"', f'viewBox="{new_vb}"', out, count=1)

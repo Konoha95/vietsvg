@@ -89,14 +89,16 @@ let current = { raw: "", suggested: null, before: null };
 function scanTexts(doc) {
   const out = [];
   doc.querySelectorAll("text").forEach(el => {
-    const t = el.textContent.trim();
+    // Generators may emit NFD (base + combining marks); the tier sets
+    // hold precomposed codepoints, so scan the NFC form.
+    const t = el.textContent.trim().normalize("NFC");
     if (!t) return;
     const flags = [];
     const bad = [...new Set([...t].filter(c => DEFINITE.has(c)))];
     const risky = [...new Set([...t].filter(c => STACKED.has(c)))];
     if (bad.length) flags.push(["definite", `definite: ${bad.join("")} never occurs in Vietnamese`]);
     if (risky.length) flags.push(["stacked", `stacked: ${risky.join("")} — vowel mark + tone, check every word`]);
-    const ocr = (el.getAttribute("data-ocr") || "").trim();
+    const ocr = (el.getAttribute("data-ocr") || "").trim().normalize("NFC");
     if (ocr && ocr !== t) flags.push(["review", `ocr: data-ocr reads "${ocr}"`]);
     if (/\d/.test(t)) flags.push(["review", "digits: verify numbers against the source image"]);
     if (!bad.length && !risky.length && [...t].some(c => c.codePointAt(0) > 127))
@@ -138,7 +140,17 @@ function suggestViewBox(raw) {
 
 function finish(raw, fixes) {
   let out = raw;
-  for (const [wrong, right] of Object.entries(fixes || {})) out = out.split(wrong).join(right);
+  const missing = [];
+  for (const [wrong, right] of Object.entries(fixes || {})) {
+    // Match every normalization form; the file may store NFD while the
+    // confirmed fix is typed in NFC. Report misses instead of silently
+    // downloading a file that still contains the broken word.
+    const forms = [...new Set([wrong, wrong.normalize("NFC"), wrong.normalize("NFD")])];
+    const hit = forms.find(f => f && out.includes(f));
+    if (hit) out = out.split(hit).join(right.normalize("NFC"));
+    else missing.push(wrong);
+  }
+  if (missing.length) alert("Fix not found in file, not applied: " + missing.join(", "));
   if (current.suggested) out = out.replace(/viewBox="[^"]*"/, `viewBox="${current.suggested}"`);
   return out;
 }

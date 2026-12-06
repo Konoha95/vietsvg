@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.2.1 — 2026-12-06
+
+- Fixed silent misses on NFD-encoded text (base letter + combining
+  marks, which some generators emit): the diacritic scanner now
+  normalizes to NFC before tier matching, so stacked/definite risks
+  no longer downgrade to "review", and confirmed fixes match in any
+  normalization form. A fix that matches nothing is now reported
+  (`fixes_not_found`, CLI warning + exit 1) instead of silently
+  shipping the broken word.
+- Fixed the crop dropping wide text lines: text is never classified
+  as background, a missing `fill` no longer counts as white, and the
+  text-width estimate counts base characters only (combining marks
+  add no width).
+- Browser demo mirrors both fixes.
+- `__version__` now matches the package version (it lagged at 0.1.0).
+- Test suite grows from 15 to 21 tests (NFD scanning, NFD fixes,
+  wide-headline crop, missing-fix reporting).
+
 ## 0.2.0 — 2026-12-06
 
 - Gemini proofreader backend (`--gemini-proofread`, BYOK via

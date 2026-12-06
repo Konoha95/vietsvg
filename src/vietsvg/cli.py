@@ -69,9 +69,13 @@ def cmd_finish(args) -> int:
         return 1
     for wrong, right in report.get("fixes_applied", {}).items():
         print(f"fix: {wrong!r} -> {right!r}")
+    for wrong in report.get("fixes_not_found", []):
+        print(f"WARNING: fix not found in file, not applied: {wrong!r}",
+              file=sys.stderr)
     out = src.with_name(src.stem + "-finished.svg")
     out.write_text(out_raw, encoding="utf-8")
     print(f"Wrote: {out} ({len(out_raw.encode('utf-8')):,} bytes)")
+    rc = 1 if report.get("fixes_not_found") else 0
 
     if args.grok_proofread:
         from .grok_proofread import suggest_fixes
@@ -93,7 +97,7 @@ def cmd_finish(args) -> int:
         cairosvg.svg2png(bytestring=out_raw.encode("utf-8"), write_to=str(png),
                          output_width=1024, background_color="white")
         print(f"Rendered: {png}")
-    return 0
+    return rc
 
 
 def main(argv=None) -> int:
